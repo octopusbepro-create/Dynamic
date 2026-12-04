@@ -1,0 +1,54 @@
+@page
+@model GalleryModel
+@{
+    ViewData["Title"] = "Галерия";
+    ViewData["Description"] = "Снимки от залата, тренировките и турнирите на клуба.";
+}
+
+<partial name="_PageHeader" model='("Галерия", "Моменти от залата", "Залата, турнирите, награждаванията и резултатите – в снимки.")' />
+
+<section class="py-16 sm:py-20">
+    <div class="container-page">
+        @* Filters are plain links (?category=...), so they work without JavaScript and can be shared. *@
+        <nav aria-label="Филтър по категория" class="flex flex-wrap gap-2">
+            @foreach (var (category, label) in GalleryModel.Filters)
+            {
+                var active = category == Model.Category;
+                <a asp-page="/Gallery" asp-route-category="@(category?.ToString().ToLowerInvariant())"
+                   aria-current="@(active ? "page" : "false")"
+                   class="rounded-full px-5 py-2 text-sm font-bold uppercase tracking-wide transition @(active ? "bg-brand-red text-white" : "bg-brand-paper text-brand-ink hover:bg-neutral-200")">@label</a>
+            }
+        </nav>
+
+        @* Masonry-style columns keep each photo's own aspect ratio. Clicking opens the viewer (wwwroot/js/site.js). *@
+        <div class="mt-10 columns-1 gap-4 sm:columns-2 lg:columns-3">
+            @foreach (var image in Model.Images)
+            {
+                <figure class="mb-4 break-inside-avoid overflow-hidden rounded-2xl bg-brand-paper">
+                    <a href="@image.Url" data-lightbox data-caption="@image.Caption" class="group block overflow-hidden">
+                        <img src="@image.Url" alt="@image.Alt" class="w-full transition duration-500 group-hover:scale-[1.03]" loading="lazy" />
+                    </a>
+                    <figcaption class="px-4 py-3 text-sm font-semibold">@image.Caption</figcaption>
+                </figure>
+            }
+        </div>
+
+        @if (Model.Images.Count == 0)
+        {
+            <p class="mt-10 text-neutral-500">Няма снимки в тази категория.</p>
+        }
+    </div>
+</section>
+
+@* Full-size photo viewer, opened by site.js. A native <dialog> handles focus and the Esc key. *@
+<dialog id="lightbox" class="m-auto max-h-[92vh] max-w-[92vw] overflow-visible bg-transparent p-0 backdrop:bg-black/85">
+    <figure class="relative">
+        <img id="lightbox-image" src="" alt="" class="max-h-[85vh] max-w-[92vw] rounded-xl object-contain" />
+        <figcaption id="lightbox-caption" class="mt-3 text-center text-sm font-semibold text-white"></figcaption>
+        <form method="dialog">
+            <button class="absolute -right-3 -top-3 grid size-10 place-items-center rounded-full bg-brand-red text-white shadow-lg hover:bg-brand-red-dark" aria-label="Затвори">
+                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            </button>
+        </form>
+    </figure>
+</dialog>

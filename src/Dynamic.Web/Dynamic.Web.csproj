@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    Dynamic.Web - public website for СКТМ "Динамик" (table tennis club, Petrich).
+    Razor Pages render the HTML, minimal APIs under /api expose the same data as JSON,
+    and Tailwind CSS is compiled from Styles/app.css into wwwroot/css/site.css on every build.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Dynamic.Web</RootNamespace>
+
+    <!-- Produce the XML documentation file so /// summaries are checked and shipped. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Nullable warnings fail the build; missing XML comments (CS1591) stay warnings so docs never block a build. -->
+    <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
+
+    <!-- Set to true (dotnet build -p:SkipTailwind=true) to skip the npm/Tailwind step, e.g. on a machine without Node. -->
+    <SkipTailwind Condition="'$(SkipTailwind)' == ''">false</SkipTailwind>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- OpenAPI document for the minimal API endpoints (served at /openapi/v1.json in Development). -->
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Node tooling is a build-time concern only: keep it out of the project tree and the publish output. -->
+    <Content Remove="node_modules\**" />
+    <None Remove="node_modules\**" />
+    <Content Update="package.json;package-lock.json" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
+  <!--
+    Compiles Tailwind before the build so wwwroot/css/site.css always matches the markup.
+    Runs `npm install` the first time (when node_modules is missing), then `npm run css:build`.
+    Skipped during IDE design-time builds to keep Visual Studio responsive.
+  -->
+  <Target Name="BuildTailwindCss" BeforeTargets="BeforeBuild" Condition="'$(DesignTimeBuild)' != 'true' And '$(SkipTailwind)' != 'true'">
+    <Exec Command="npm install" WorkingDirectory="$(MSBuildProjectDirectory)" Condition="!Exists('$(MSBuildProjectDirectory)\node_modules')" />
+    <Exec Command="npm run css:build" WorkingDirectory="$(MSBuildProjectDirectory)" />
+
+    <!-- The CSS did not exist when the project was evaluated, so add it explicitly to be served and published. -->
+    <ItemGroup>
+      <Content Include="wwwroot\css\site.css" Exclude="@(Content)" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
+</Project>

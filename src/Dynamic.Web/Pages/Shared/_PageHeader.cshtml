@@ -1,0 +1,14 @@
+@*
+    Dark banner at the top of inner pages.
+    Usage: <partial name="_PageHeader" model='("Eyebrow", "Heading", "Intro text")' />
+*@
+@model (string Eyebrow, string Title, string Intro)
+<section class="relative isolate overflow-hidden bg-brand-black text-white">
+    <div class="absolute -right-32 -top-32 -z-10 size-96 rounded-full border-[2.5rem] border-brand-red/60" aria-hidden="true"></div>
+    <div class="container-page py-16 sm:py-20">
+        <p class="eyebrow">@Model.Eyebrow</p>
+        <h1 class="mt-4 font-display text-4xl font-black uppercase italic tracking-tight sm:text-5xl">@Model.Title</h1>
+        <div class="mt-4 h-1 w-28 bg-brand-red"></div>
+        <p class="mt-6 max-w-2xl text-lg leading-relaxed text-white/80">@Model.Intro</p>
+    </div>
+</section>

@@ -424,3 +424,14 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# ---- Dynamic project -----------------------------------------------------------------------
+
+# Tailwind output: generated from src/Dynamic.Web/Styles/app.css on every build.
+src/Dynamic.Web/wwwroot/css/site.css
+
+# Raw material from the client (original photos, saved Facebook page, videos).
+# The photos used by the site are copied, renamed, into src/Dynamic.Web/wwwroot/images/.
+/images/
+/videos/
+/connected.txt

@@ -1,0 +1,26 @@
+@page
+@model ErrorModel
+@{
+    ViewData["Title"] = Model.IsNotFound ? "Страницата не е намерена" : "Грешка";
+}
+
+<section class="py-24 sm:py-32">
+    <div class="container-page text-center">
+        <p class="font-display text-8xl font-black italic text-brand-red">@Model.StatusCodeShown</p>
+        @if (Model.IsNotFound)
+        {
+            <h1 class="heading-display mt-4">Аут! Тази страница я няма.</h1>
+            <p class="mx-auto mt-4 max-w-md text-neutral-600">Топката излезе от масата. Върни се към началото и опитай отново.</p>
+        }
+        else
+        {
+            <h1 class="heading-display mt-4">Нещо се обърка</h1>
+            <p class="mx-auto mt-4 max-w-md text-neutral-600">Възникна грешка при зареждането на страницата. Моля, опитайте пак след малко.</p>
+            @if (!string.IsNullOrEmpty(Model.RequestId))
+            {
+                <p class="mt-4 text-xs text-neutral-400">Код на заявката: <code>@Model.RequestId</code></p>
+            }
+        }
+        <a asp-page="/Index" class="btn-primary mt-10">Към началото</a>
+    </div>
+</section>
