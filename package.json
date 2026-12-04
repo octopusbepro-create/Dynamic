@@ -1,0 +1,24 @@
+{
+  "name": "dynamic-site",
+  "private": true,
+  "type": "module",
+  "description": "Website of СКТМ \"Динамик\", table tennis club in Petrich. Static pages (Eleventy + Tailwind) and an API (Pages Functions) on Cloudflare Pages.",
+  "scripts": {
+    "build": "npm run build:html && npm run build:css",
+    "build:html": "eleventy",
+    "build:css": "tailwindcss -i ./src/styles/app.css -o ./dist/css/site.css --minify",
+    "dev": "npm run build && run-p --race watch:html watch:css serve",
+    "watch:html": "eleventy --watch --quiet",
+    "watch:css": "tailwindcss -i ./src/styles/app.css -o ./dist/css/site.css --watch",
+    "serve": "wrangler pages dev",
+    "test": "node --test tests/",
+    "deploy": "npm run build && wrangler pages deploy"
+  },
+  "devDependencies": {
+    "@11ty/eleventy": "^3.1.2",
+    "@tailwindcss/cli": "^4.3.5",
+    "npm-run-all2": "^8.0.4",
+    "tailwindcss": "^4.3.5",
+    "wrangler": "^4.40.0"
+  }
+}

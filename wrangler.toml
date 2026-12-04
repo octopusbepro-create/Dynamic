@@ -1,0 +1,17 @@
+# Cloudflare Pages project settings, used by `npm run serve` (local) and `npm run deploy`.
+# The dashboard's Git integration reads the same file. See README.md, "Deploying to Cloudflare".
+
+name = "dynamic"
+compatibility_date = "2025-09-01"
+
+# Where the built site is (Eleventy + Tailwind output). Functions are taken from ./functions.
+pages_build_output_dir = "./dist"
+
+# Storage for contact form messages and their rate limit. Create the namespace once with
+#   npx wrangler kv namespace create CLUB_KV
+# then uncomment these lines and paste the id it prints. Without it the form still works, but
+# messages only go to the Functions log and there is no rate limit.
+#
+# [[kv_namespaces]]
+# binding = "CLUB_KV"
+# id = "<namespace id>"
