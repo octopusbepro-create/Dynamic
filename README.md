@@ -103,6 +103,25 @@ Colours come from the club logo and are defined once, in `Styles/app.css`:
 
 Headings use heavy italic uppercase Montserrat to echo the "Динамик" wordmark.
 
+### Hero video
+
+The home page background is `wwwroot/videos/backhand.mp4`, a short backhand clip that scrolling
+moves through frame by frame (`wwwroot/js/site.js`, section 4). The source clip is purple; it was
+recoloured to the brand red, upscaled, stripped of sound and encoded with **every frame as a
+keyframe** (`-g 1`), which is what makes scroll-seeking smooth. To redo it from a new source clip
+(needs [ffmpeg](https://ffmpeg.org/)):
+
+```bash
+ffmpeg -i source.mp4 -an \
+  -vf "hue=h=98:s=1.8,eq=contrast=1.12:brightness=-0.02,scale=960:-2:flags=lanczos,unsharp=5:5:0.6" \
+  -c:v libx264 -preset slow -crf 22 -g 1 -keyint_min 1 -pix_fmt yuv420p -movflags +faststart \
+  src/Dynamic.Web/wwwroot/videos/backhand.mp4
+ffmpeg -i src/Dynamic.Web/wwwroot/videos/backhand.mp4 -frames:v 1 -q:v 3 src/Dynamic.Web/wwwroot/videos/backhand-poster.jpg
+```
+
+`hue=h=98` turns the source's purple into red; a clip of another colour needs a different value.
+Keep the player on the right of the frame: the left side sits under the heading.
+
 ### Where to change content
 
 | To change | Edit |
@@ -122,6 +141,7 @@ The prototype shows a yellow banner (`Club:ShowPrototypeNotice`) until these are
 - [ ] **Opening hours**: sample data
 - [ ] Club history for the About page: founding year, coaches, achievements
 - [ ] Permission to publish player names (tournament results) and photos of people
+- [ ] Rights to use the hero backhand clip (`wwwroot/videos/backhand.mp4`) if it comes from a third party
 
 Facts taken from the client's own material: the name, the address (ГУМ, 4 етаж, Петрич), the
 Spirit of Bulgaria 2026/2027 round II results (29.11.2026) and the season table.

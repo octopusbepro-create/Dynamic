@@ -45,22 +45,20 @@
 }
 
 /*
-  Home hero "rally" (see wwwroot/js/site.js, section 4): while the page is at the top, the ball
-  bobs gently to invite scrolling. The bob runs on the inner SVG circle so it never fights the
-  scroll-driven transform on the ball's outer group. Distances are in the scene's viewBox units.
+  Home hero background video (Pages/Index.cshtml; scrubbed by wwwroot/js/site.js, section 4).
+  Its edges fade into the hero's black so the clip has no visible frame: top and bottom on phones,
+  where it sits under the text full width; left and bottom on desktop, where it fills the right side.
 */
-@keyframes rally-bob {
-  from { transform: translateY(0); }
-  to { transform: translateY(-22px); }
+.hero-video {
+  mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 80%, transparent);
 }
 
-.rally-idle [data-rally-ball-inner] {
-  animation: rally-bob 0.55s ease-in-out infinite alternate;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rally-idle [data-rally-ball-inner] {
-    animation: none;
+@media (width >= 64rem) {
+  .hero-video {
+    mask-image:
+      linear-gradient(to right, transparent, #000 35%),
+      linear-gradient(to bottom, #000 80%, transparent);
+    mask-composite: intersect;
   }
 }
 
