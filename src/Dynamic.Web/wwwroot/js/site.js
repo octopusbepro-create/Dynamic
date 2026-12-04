@@ -118,72 +118,120 @@
     });
   }
 
-  // ---- 4. Home hero "rally" -----------------------------------------------------------------
+  // ---- 4. Home hero close-up backhand -------------------------------------------------------
   //
-  // Scroll position drives the animation, so it plays forward when scrolling down and rewinds
-  // when scrolling up. Progress p starts counting once the paddle is fully on screen (at once on
-  // desktop; after a little scrolling on phones, where it sits below the buttons):
+  // The hero background is a close-up SVG paddle playing a backhand (see Pages/Index.cshtml).
+  // Its motion was traced frame by frame from a reference clip of a real backhand: where the
+  // hand holds the handle, the wrist angle, and how far the blade has turned. Scroll position
+  // drives it, so it plays forward when scrolling down and rewinds when scrolling up. Progress p
+  // runs from 0 to 1 once the scene is fully on screen:
   //
-  //   p 0.00 - 0.30   paddle winds up (rotates back)
-  //   p 0.30 - 0.42   fast forward swing; contact at CONTACT, where the ball launches
-  //   p 0.42 - 1.00   follow-through and settle, while the ball flies off in an arc and fades
+  //   p 0.00 - 0.50   the racket rises from the backswing, hanging head-down and edge-on
+  //   p 0.50          contact: the ball meets the blade
+  //   p 0.50 - 0.60   the wrist flicks: the head whips round to the left and up and the face
+  //                   turns open, passing edge-on (where the visible rubber swaps sides)
+  //   p 0.60 - 1.00   follow-through, finishing high with the red rubber facing us
   //
-  // Visitors who prefer reduced motion see the paddle and ball at rest, without any movement.
+  // Visitors who prefer reduced motion still get it, because they drive it themselves by scrolling.
 
   const rally = document.querySelector("[data-rally]");
+  const scene = rally && rally.querySelector("[data-rally-scene]");
 
-  if (rally) {
-    const paddle = rally.querySelector("[data-rally-paddle]");
-    const ball = rally.querySelector("[data-rally-ball]");
-    const burst = rally.querySelector("[data-rally-burst]");
-    const trail = Array.from(rally.querySelectorAll("[data-rally-trail]"));
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  if (scene) {
+    const paddle = scene.querySelector("[data-rally-paddle]");
+    const blade = scene.querySelector("[data-rally-blade]");
+    const redFace = scene.querySelector('[data-rally-face="red"]');
+    const blackFace = scene.querySelector('[data-rally-face="black"]');
+    const rim = scene.querySelector("[data-rally-rim]");
+    const pin = rally.closest("[data-rally-pin]");
+    const ball = scene.querySelector("[data-rally-ball]");
+    const ghosts = Array.from(scene.querySelectorAll("[data-rally-ghost]"));
+    const trail = Array.from(scene.querySelectorAll("[data-rally-trail]"));
 
-    /** Moment of contact: when the forward swing brings the paddle face back to its start angle (0°). */
-    const CONTACT = 0.365;
+    // All positions are in the scene's 1100×760 viewBox units.
 
     /**
-     * Flight path at full size (desktop stage, 416px wide); scaled down on smaller screens.
-     * The rise is front-loaded so the white ball clears the white logo instead of crossing it.
+     * The stroke as keyframes, traced from the reference clip (one every 0.1 s of the real stroke,
+     * with an extra one inside the fast flick):
+     *   x, y   where the (invisible) hand holds the end of the handle
+     *   angle  wrist angle in degrees, clockwise from "head straight up" (180 = head down)
+     *   turn   how much of the blade's face we see: 1 = red side square on, negative = black side,
+     *          near 0 = edge-on
      */
-    const FLIGHT = { distance: 640, rise: 520, settle: 150, spins: 2.5 };
+    const STROKE = [
+      { p: 0, x: 744, y: 585, angle: 121, turn: -0.15 },
+      { p: 0.15, x: 685, y: 573, angle: 131, turn: -0.18 },
+      { p: 0.25, x: 656, y: 494, angle: 150, turn: -0.2 },
+      { p: 0.33, x: 624, y: 470, angle: 152, turn: -0.25 },
+      { p: 0.42, x: 592, y: 422, angle: 158, turn: -0.3 },
+      { p: 0.5, x: 560, y: 395, angle: 165, turn: -0.3 },
+      { p: 0.55, x: 563, y: 406, angle: 240, turn: 0.15 },
+      { p: 0.6, x: 568, y: 417, angle: 315, turn: 0.5 },
+      { p: 0.7, x: 552, y: 395, angle: 318, turn: 0.75 },
+      { p: 0.8, x: 544, y: 363, angle: 328, turn: 0.95 },
+      { p: 0.9, x: 536, y: 355, angle: 330, turn: 1 },
+      { p: 1, x: 536, y: 339, angle: 333, turn: 1 },
+    ];
+
+    /** Progress at which the blade meets the ball. */
+    const CONTACT = 0.5;
+
+    /**
+     * The ball's path as two quadratic Bézier arcs: in from the left to the blade, then back out
+     * to the left and up. "start"/"end" are the progress values over which each arc is travelled.
+     */
+    const BALL_IN = { from: [-80, 690], via: [250, 610], to: [558, 620], start: 0.18, end: CONTACT };
+    const BALL_OUT = { from: [558, 620], via: [300, 500], to: [-120, 430], start: CONTACT, end: 0.85 };
 
     const clamp = (value) => Math.min(1, Math.max(0, value));
-    const lerp = (from, to, t) => from + (to - from) * t;
-    const easeOut = (t) => 1 - Math.pow(1 - t, 3);
-    const easeIn = (t) => t * t;
+    const bezier = (a, via, b, t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * via + t * t * b;
 
-    /** Paddle rotation in degrees for progress p. Negative = wound back, positive = swung through. */
-    const paddleAngle = (p) => {
-      if (p < 0.3) return lerp(0, -30, easeOut(p / 0.3));
-      if (p < 0.42) return lerp(-30, 25, easeIn((p - 0.3) / 0.12));
-      if (p < 0.6) return lerp(25, 35, easeOut((p - 0.42) / 0.18));
-      return lerp(35, 10, easeOut((p - 0.6) / 0.4));
+    /** Catmull-Rom spline through four values: smooth motion through every keyframe without stops. */
+    const spline = (a, b, c, d, t) =>
+      0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+
+    /** The paddle's pose at progress p, smoothly interpolated through the STROKE keyframes. */
+    const poseAt = (p) => {
+      const last = STROKE.length - 1;
+      // Segment k1 -> k2 that contains p (the last segment once p reaches the end).
+      const after = STROKE.findIndex((key) => key.p > p);
+      const i = after === -1 ? last - 1 : Math.max(0, after - 1);
+      const k0 = STROKE[Math.max(0, i - 1)];
+      const k1 = STROKE[i];
+      const k2 = STROKE[i + 1];
+      const k3 = STROKE[Math.min(last, i + 2)];
+      const t = clamp((p - k1.p) / (k2.p - k1.p));
+      const at = (name) => spline(k0[name], k1[name], k2[name], k3[name], t);
+      return { x: at("x"), y: at("y"), angle: at("angle"), turn: Math.max(-1, Math.min(1, at("turn"))) };
     };
 
-    /** Ball offset in px for flight time t (0 at contact, 1 at the end): shoots up steeply, then drifts right. */
-    const ballOffset = (t, scale) => {
-      const x = FLIGHT.distance * t * scale;
-      const y = (-FLIGHT.rise * easeOut(t) + FLIGHT.settle * t) * scale;
-      return { x, y };
+    /** Ball position at progress p, or null while it is out of play. */
+    const ballAt = (p) => {
+      const arc = p <= CONTACT ? BALL_IN : BALL_OUT;
+      if (p < arc.start || p > arc.end) return null;
+      const t = (p - arc.start) / (arc.end - arc.start);
+      return { x: bezier(arc.from[0], arc.via[0], arc.to[0], t), y: bezier(arc.from[1], arc.via[1], arc.to[1], t) };
     };
 
-    /** Places one ball (or trail copy) at flight time t. */
-    const placeBall = (element, t, scale) => {
-      const { x, y } = ballOffset(t, scale);
-      const spin = FLIGHT.spins * 360 * t;
-      const size = lerp(1, 0.6, t);
-      element.style.transform = `translate(${x}px, ${y}px) rotate(${spin}deg) scale(${size})`;
-    };
+    const transformOf = (pose) => `translate(${pose.x} ${pose.y}) rotate(${pose.angle})`;
+
+    /** Blade squash for a turn value; never fully 0, so the edge stays visible. */
+    const bladeScale = (turn) => `scale(${Math.sign(turn || 1) * Math.max(0.06, Math.abs(turn))} 1)`;
 
     /**
-     * Animation progress 0..1 for the current scroll position. Counting starts at the scroll
-     * position where the whole stage is visible, and the full swing takes about 1.3 stage heights.
+     * Scroll progress 0..1. On desktop the hero is pinned (sticky) inside a taller wrapper, and the
+     * stroke runs while the wrapper scrolls past it. Otherwise it starts once the scene is fully on
+     * screen and takes ~45% of the scene's height (at least 260px).
      */
     const progress = () => {
-      const top = rally.getBoundingClientRect().top + window.scrollY;
-      const fullyVisibleAt = Math.max(0, top + rally.offsetHeight + 24 - window.innerHeight);
-      const range = Math.max(240, rally.offsetHeight * 1.3);
+      if (pin && getComputedStyle(rally).position === "sticky") {
+        const travel = pin.offsetHeight - rally.offsetHeight;
+        const stuckAt = parseFloat(getComputedStyle(rally).top) || 0;
+        return travel > 0 ? clamp((stuckAt - pin.getBoundingClientRect().top) / travel) : 0;
+      }
+      const box = scene.getBoundingClientRect();
+      const fullyVisibleAt = Math.max(0, box.bottom + window.scrollY - window.innerHeight);
+      const range = Math.max(260, box.height * 0.45);
       return clamp((window.scrollY - fullyVisibleAt) / range);
     };
 
@@ -191,32 +239,41 @@
 
     const render = () => {
       frameRequested = false;
+      const p = progress();
 
-      const p = reducedMotion.matches ? 0 : progress();
-      const scale = rally.offsetWidth / 416;
-      const flight = clamp((p - CONTACT) / (1 - CONTACT));
+      // Paddle: hand position and wrist angle, the blade's turn, and which rubber faces us.
+      const pose = poseAt(p);
+      paddle.setAttribute("transform", transformOf(pose));
+      blade.setAttribute("transform", bladeScale(pose.turn));
+      redFace.style.display = pose.turn > 0 ? "" : "none";
+      blackFace.style.display = pose.turn > 0 ? "none" : "";
+      rim.setAttribute("opacity", String(0.3 + 0.5 * (1 - Math.abs(pose.turn))));
 
-      paddle.style.transform = `rotate(${paddleAngle(p)}deg)`;
-
-      // The ball fades out over the last fifth of its flight.
-      placeBall(ball, flight, scale);
-      ball.style.opacity = String(1 - clamp((flight - 0.8) / 0.2));
-
-      // Each trail copy runs a little behind the ball and is fainter than the one before.
-      trail.forEach((copy, index) => {
-        const lagged = clamp(flight - (index + 1) * 0.045);
-        placeBall(copy, lagged, scale);
-        const inFlight = flight > 0 && flight < 1 && lagged > 0;
-        copy.style.opacity = inFlight ? String((0.4 - index * 0.09) * (1 - flight)) : "0";
+      // Motion trail: each ghost sits a little further back in the stroke, and they only show
+      // while the paddle is turning fast (the flick), so the slow parts stay crisp.
+      const speed = clamp(Math.abs(pose.angle - poseAt(Math.max(0, p - 0.03)).angle) / 45);
+      ghosts.forEach((ghost, index) => {
+        const lagged = poseAt(Math.max(0, p - (index + 1) * 0.018));
+        ghost.setAttribute("transform", transformOf(lagged));
+        ghost.querySelector("[data-rally-ghost-blade]").setAttribute("transform", bladeScale(lagged.turn));
+        ghost.setAttribute("opacity", String(speed * (0.22 - index * 0.06)));
       });
 
-      // Burst flashes briefly around the moment of contact.
-      const flash = clamp(1 - Math.abs(p - CONTACT) / 0.06);
-      burst.style.opacity = String(flash);
-      burst.style.scale = String(0.6 + flash * 0.6);
-
-      // Bob the waiting ball only while the page is at the very top.
-      rally.classList.toggle("rally-idle", p === 0 && !reducedMotion.matches);
+      // Ball, and its fading trail once it has been hit.
+      const position = ballAt(p);
+      ball.setAttribute("opacity", position ? "1" : "0");
+      if (position) {
+        ball.setAttribute("cx", String(position.x));
+        ball.setAttribute("cy", String(position.y));
+      }
+      trail.forEach((copy, index) => {
+        const lagged = p > CONTACT ? ballAt(Math.max(CONTACT, p - (index + 1) * 0.02)) : null;
+        copy.setAttribute("opacity", lagged && position ? String(0.3 - index * 0.06) : "0");
+        if (lagged) {
+          copy.setAttribute("cx", String(lagged.x));
+          copy.setAttribute("cy", String(lagged.y));
+        }
+      });
     };
 
     const requestRender = () => {
@@ -226,9 +283,15 @@
       }
     };
 
+    // Desktop (lg, 1024px+) fits the whole scene beside the text. Narrower screens fill the
+    // scene's box and crop its empty sides instead, so the racket is drawn larger.
+    const wide = window.matchMedia("(min-width: 64rem)");
+    const fit = () => scene.setAttribute("preserveAspectRatio", wide.matches ? "xMaxYMid meet" : "xMidYMid slice");
+    wide.addEventListener("change", () => { fit(); requestRender(); });
+    fit();
+
     window.addEventListener("scroll", requestRender, { passive: true });
     window.addEventListener("resize", requestRender);
-    reducedMotion.addEventListener("change", requestRender);
     render();
   }
 })();

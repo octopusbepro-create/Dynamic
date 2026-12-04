@@ -103,6 +103,18 @@ Colours come from the club logo and are defined once, in `Styles/app.css`:
 
 Headings use heavy italic uppercase Montserrat to echo the "Динамик" wordmark.
 
+### Hero animation
+
+The home page background is a close-up paddle playing a backhand, drawn as SVG in
+`Pages/Index.cshtml` and moved by `wwwroot/js/site.js` (section 4) as the visitor scrolls. On
+desktop the hero stays pinned while the stroke plays, then the page carries on.
+
+The motion was traced from a reference clip of a real backhand: for every 0.1 s of the stroke, the
+position of the hand on the handle, the wrist angle, and how far the blade has turned were read
+off the frames and written down as the `STROKE` keyframes. The script runs a smooth spline
+through them. To change the stroke, edit those keyframes; to change the paddle's look, edit
+the SVG (blade, rubbers, handle) in the hero.
+
 ### Where to change content
 
 | To change | Edit |
