@@ -1,0 +1,98 @@
+@page
+@model TournamentsModel
+@{
+    ViewData["Title"] = "Турнири";
+    ViewData["Description"] = $"Резултати от турнирите и класиране в {Model.Standings.Name}.";
+    var standings = Model.Standings;
+}
+
+<partial name="_PageHeader" model='("Турнири", "Резултати и класиране", "Клубът е домакин на кръгове от националния турнир по тенис на маса Spirit of Bulgaria. Тук са резултатите и класирането за сезона.")' />
+
+@foreach (var tournament in Model.Tournaments)
+{
+    <section class="py-20 sm:py-24" aria-labelledby="t-@tournament.Id">
+        <div class="container-page">
+            <p class="eyebrow">@BulgarianText.LongDate(tournament.Date) · @tournament.Venue</p>
+            <h2 id="t-@tournament.Id" class="heading-display mt-3">@tournament.Name</h2>
+            <p class="mt-4 max-w-3xl leading-relaxed text-neutral-600">@tournament.Summary</p>
+
+            @* Podium drawn like the real one in the hall: 2 – 1 – 3, with 1st tallest. *@
+            <div class="mt-12 flex items-end justify-center gap-2 sm:gap-4" role="list" aria-label="Призьори">
+                @foreach (var place in tournament.Podium.OrderBy(p => p.Place switch { 2 => 0, 1 => 1, _ => 2 }))
+                {
+                    var height = place.Place switch { 1 => "h-40", 2 => "h-28", _ => "h-20" };
+                    <div class="flex w-28 flex-col items-center text-center sm:w-44" role="listitem">
+                        <span class="mb-3 text-sm font-bold leading-tight sm:text-base">@place.Player</span>
+                        <div class="@height flex w-full items-start justify-center rounded-t-xl pt-3 font-display text-4xl font-black italic @(place.Place == 1 ? "bg-brand-red text-white" : "bg-brand-black text-white")">
+                            @place.Place
+                        </div>
+                    </div>
+                }
+            </div>
+
+            @if (tournament.Images.Count > 0)
+            {
+                <div class="mt-14 grid gap-4 md:grid-cols-3">
+                    @foreach (var file in tournament.Images)
+                    {
+                        var image = Model.ImagesByFile.GetValueOrDefault(file);
+                        <figure class="overflow-hidden rounded-2xl bg-brand-paper">
+                            <a href="/images/gallery/@file" target="_blank" rel="noopener" class="block">
+                                <img src="/images/gallery/@file" alt="@(image?.Alt ?? tournament.Name)" class="aspect-[4/3] w-full object-cover transition hover:opacity-90" loading="lazy" />
+                            </a>
+                            @if (image is not null)
+                            {
+                                <figcaption class="px-4 py-3 text-sm font-semibold">@image.Caption</figcaption>
+                            }
+                        </figure>
+                    }
+                </div>
+            }
+        </div>
+    </section>
+}
+
+@* ---------- Season table ---------- *@
+<section class="bg-brand-paper py-20 sm:py-24" aria-labelledby="standings-title">
+    <div class="container-page">
+        <p class="eyebrow">Класиране · след @standings.RoundsPlayed от @standings.RoundCount кръга</p>
+        <h2 id="standings-title" class="heading-display mt-3">@standings.Name</h2>
+        <p class="mt-4 text-sm text-neutral-500">Първите @standings.Standings.Count в общото класиране.</p>
+
+        <div class="card mt-8 overflow-x-auto">
+            <table class="w-full min-w-[36rem] text-left text-sm">
+                <thead class="bg-brand-black text-xs uppercase tracking-wider text-white">
+                    <tr>
+                        <th scope="col" class="px-4 py-3">#</th>
+                        <th scope="col" class="px-4 py-3">Състезател</th>
+                        @for (var round = 1; round <= standings.RoundsPlayed; round++)
+                        {
+                            <th scope="col" class="px-4 py-3 text-right">@round кръг</th>
+                        }
+                        <th scope="col" class="px-4 py-3 text-right">Точки</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-neutral-100">
+                    @foreach (var entry in standings.Standings)
+                    {
+                        <tr class="@(entry.Rank <= 3 ? "bg-brand-red/5" : "")">
+                            <td class="px-4 py-3 font-display font-black italic @(entry.Rank <= 3 ? "text-brand-red" : "text-neutral-400")">@entry.Rank</td>
+                            <th scope="row" class="px-4 py-3 font-semibold">
+                                @entry.Player
+                                <span class="block text-xs font-normal text-neutral-500">@entry.Town</span>
+                            </th>
+                            @for (var round = 0; round < standings.RoundsPlayed; round++)
+                            {
+                                var points = round < entry.RoundPoints.Count ? entry.RoundPoints[round] : null;
+                                <td class="px-4 py-3 text-right tabular-nums text-neutral-600">@(points?.ToString() ?? "–")</td>
+                            }
+                            <td class="px-4 py-3 text-right font-bold tabular-nums">@entry.Total</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<partial name="_CallToAction" />

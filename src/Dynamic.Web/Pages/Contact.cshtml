@@ -1,0 +1,124 @@
+@page
+@model ContactModel
+@{
+    ViewData["Title"] = "Контакти";
+    ViewData["Description"] = $"Адрес, телефон и карта на {Model.Club.Name}, {Model.Club.FullAddress}.";
+    var club = Model.Club;
+    var selectedTopic = Request.Query["topic"].ToString();
+}
+
+<partial name="_PageHeader" model='("Контакти", "Свържи се с нас", "Имаш въпрос или искаш да дойдеш на пробна тренировка? Обади се, пиши ни или просто ела в залата.")' />
+
+<section class="py-20 sm:py-24">
+    <div class="container-page grid gap-12 lg:grid-cols-[1fr_1.3fr]">
+
+        @* ---------- Contact details ---------- *@
+        <div class="space-y-5">
+            <div class="card p-6">
+                <h2 class="text-xs font-bold uppercase tracking-widest text-neutral-500">Адрес</h2>
+                <address class="mt-2 text-lg font-semibold not-italic">@club.Name<br />@club.FullAddress</address>
+                <a href="@Model.MapLinkUrl" target="_blank" rel="noopener" class="mt-2 inline-block text-sm font-semibold text-brand-red hover:underline">Упътване в Google Maps →</a>
+            </div>
+
+            @if (club.PhoneHref is not null || !string.IsNullOrWhiteSpace(club.Email))
+            {
+                <div class="card p-6">
+                    <h2 class="text-xs font-bold uppercase tracking-widest text-neutral-500">Телефон и имейл</h2>
+                    @if (club.PhoneHref is not null)
+                    {
+                        <a href="@club.PhoneHref" class="mt-2 block text-2xl font-black hover:text-brand-red">@club.Phone</a>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(club.Email))
+                    {
+                        <a href="mailto:@club.Email" class="mt-1 block font-semibold hover:text-brand-red">@club.Email</a>
+                    }
+                </div>
+            }
+
+            <div class="card p-6">
+                <h2 class="text-xs font-bold uppercase tracking-widest text-neutral-500">Работно време</h2>
+                <dl class="mt-3 space-y-2">
+                    @foreach (var line in Model.OpeningHours)
+                    {
+                        <div class="flex justify-between gap-4 text-sm">
+                            <dt class="font-semibold">@line.Days</dt>
+                            <dd class="text-right tabular-nums text-neutral-700">@line.Hours</dd>
+                        </div>
+                    }
+                </dl>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(club.FacebookUrl))
+            {
+                <a href="@club.FacebookUrl" target="_blank" rel="noopener" class="btn-dark w-full">Последвай ни във Facebook</a>
+            }
+        </div>
+
+        @* ---------- Contact form (posted as JSON by site.js to /api/contact) ---------- *@
+        <div class="card p-6 sm:p-10">
+            <h2 class="heading-display text-2xl sm:text-3xl">Изпрати съобщение</h2>
+            <p class="mt-2 text-sm text-neutral-500">Ще ти отговорим възможно най-скоро. Полетата със * са задължителни.</p>
+
+            <form id="contact-form" action="/api/contact" method="post" class="mt-8 space-y-5" novalidate data-contact-form>
+                <div class="grid gap-5 sm:grid-cols-2">
+                    <div class="sm:col-span-2">
+                        <label for="name" class="text-sm font-semibold">Име *</label>
+                        <input id="name" name="name" type="text" required maxlength="100" autocomplete="name" class="form-input" />
+                        <p class="mt-1 hidden text-sm text-brand-red" data-error-for="name"></p>
+                    </div>
+                    <div>
+                        <label for="email" class="text-sm font-semibold">Имейл</label>
+                        <input id="email" name="email" type="email" maxlength="200" autocomplete="email" class="form-input" />
+                        <p class="mt-1 hidden text-sm text-brand-red" data-error-for="email"></p>
+                    </div>
+                    <div>
+                        <label for="phone" class="text-sm font-semibold">Телефон</label>
+                        <input id="phone" name="phone" type="tel" maxlength="30" autocomplete="tel" class="form-input" />
+                        <p class="mt-1 hidden text-sm text-brand-red" data-error-for="phone"></p>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="topic" class="text-sm font-semibold">Относно</label>
+                        <select id="topic" name="topic" class="form-input">
+                            @* <option> is a tag-helper element, so "selected" is written out explicitly rather than as a bool attribute. *@
+                            @foreach (var (value, label) in Model.Topics)
+                            {
+                                if (value == selectedTopic)
+                                {
+                                    <option value="@value" selected>@label</option>
+                                }
+                                else
+                                {
+                                    <option value="@value">@label</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="message" class="text-sm font-semibold">Съобщение *</label>
+                        <textarea id="message" name="message" rows="5" required maxlength="2000" class="form-input"></textarea>
+                        <p class="mt-1 hidden text-sm text-brand-red" data-error-for="message"></p>
+                    </div>
+                </div>
+
+                @* Honeypot: hidden from people, filled in by bots. The API discards messages that fill it. *@
+                <div class="hidden" aria-hidden="true">
+                    <label for="website">Уебсайт</label>
+                    <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" />
+                </div>
+
+                <p class="hidden rounded-lg px-4 py-3 text-sm font-semibold" role="status" data-form-status></p>
+
+                <button type="submit" class="btn-primary w-full sm:w-auto" data-submit>
+                    Изпрати
+                </button>
+                <noscript><p class="text-sm text-neutral-500">Формата изисква JavaScript. Можете да ни се обадите на посочения телефон.</p></noscript>
+            </form>
+        </div>
+    </div>
+</section>
+
+@* ---------- Map ---------- *@
+<section id="map" class="scroll-mt-20 bg-brand-paper">
+    <iframe src="@Model.MapEmbedUrl" title="Карта: @club.FullAddress" class="block h-[26rem] w-full border-0 grayscale-[30%]"
+            loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+</section>

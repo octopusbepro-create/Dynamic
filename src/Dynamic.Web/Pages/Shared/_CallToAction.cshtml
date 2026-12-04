@@ -1,0 +1,26 @@
+@*
+    Red "come and try" band shown at the bottom of most pages.
+    Usage: <partial name="_CallToAction" />
+*@
+@inject IOptions<ClubOptions> ClubOptionsAccessor
+@{
+    var club = ClubOptionsAccessor.Value;
+}
+<section class="relative isolate overflow-hidden bg-brand-red text-white">
+    <div class="absolute -left-24 -top-24 -z-10 size-80 rounded-full border-[2.5rem] border-white/10" aria-hidden="true"></div>
+    <div class="container-page flex flex-col items-start justify-between gap-8 py-16 md:flex-row md:items-center">
+        <div>
+            <h2 class="heading-display">Ела на пробна тренировка</h2>
+            <p class="mt-3 max-w-xl text-white/85">
+                Не е нужен опит – само спортни обувки и желание. Свържи се с нас и ще ти намерим подходящата група.
+            </p>
+        </div>
+        <div class="flex flex-wrap gap-4">
+            <a asp-page="/Contact" class="btn bg-white text-brand-red hover:bg-brand-black hover:text-white">Пиши ни</a>
+            @if (club.PhoneHref is not null)
+            {
+                <a href="@club.PhoneHref" class="btn-outline">@club.Phone</a>
+            }
+        </div>
+    </div>
+</section>
