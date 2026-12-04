@@ -44,6 +44,26 @@
   @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-bold uppercase tracking-wide transition;
 }
 
+/*
+  Home hero "rally" (see wwwroot/js/site.js, section 4): while the page is at the top, the ball
+  bobs gently to invite scrolling. The bob runs on the inner span so it never fights the
+  scroll-driven transform on the outer one.
+*/
+@keyframes rally-bob {
+  from { transform: translateY(0); }
+  to { transform: translateY(-0.6rem); }
+}
+
+.rally-idle [data-rally-ball-inner] {
+  animation: rally-bob 0.55s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rally-idle [data-rally-ball-inner] {
+    animation: none;
+  }
+}
+
 /* Small set of reusable pieces shared by several pages. */
 @layer components {
   .container-page {
