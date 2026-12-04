@@ -103,18 +103,6 @@ Colours come from the club logo and are defined once, in `Styles/app.css`:
 
 Headings use heavy italic uppercase Montserrat to echo the "Динамик" wordmark.
 
-### Hero animation
-
-The home page background is the club logo in a white disc over a red glow (SVG in
-`Pages/Index.cshtml`). As the visitor scrolls, it cracks and breaks into pieces that drift
-outward and spin, one after another; scrolling back up puts it together again. On desktop the
-hero stays pinned while this plays, then the page carries on.
-
-`wwwroot/js/site.js` (section 4) cuts the disc into triangles on a jittered grid (seeded, so the
-cut is the same on every visit). Each piece is a polygon filled with the `logo-art` pattern, so it
-carries its own part of the picture. `GRID` sets how many pieces there are and `FLIGHT` how long
-each takes to fly off; the disc's position and size must match between the markup and `DISC`.
-
 ### Where to change content
 
 | To change | Edit |

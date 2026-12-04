@@ -44,24 +44,6 @@
   @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-bold uppercase tracking-wide transition;
 }
 
-/*
-  Home hero background scene (Pages/Index.cshtml; driven by wwwroot/js/site.js, section 4).
-  Its edges fade into the hero's black so the scene has no visible edge: top and bottom on phones,
-  where it sits under the text full width; left and bottom on desktop, where it fills the right side.
-*/
-.hero-scene {
-  mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 85%, transparent);
-}
-
-@media (width >= 64rem) {
-  .hero-scene {
-    mask-image:
-      linear-gradient(to right, transparent, #000 20%),
-      linear-gradient(to bottom, #000 80%, transparent);
-    mask-composite: intersect;
-  }
-}
-
 /* Small set of reusable pieces shared by several pages. */
 @layer components {
   .container-page {
