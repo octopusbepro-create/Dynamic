@@ -10,9 +10,8 @@
     "dev": "npm run build && run-p --race watch:html watch:css serve",
     "watch:html": "eleventy --watch --quiet",
     "watch:css": "tailwindcss -i ./src/styles/app.css -o ./dist/css/site.css --watch",
-    "serve": "wrangler pages dev",
-    "test": "node --test tests/",
-    "deploy": "npm run build && wrangler pages deploy"
+    "serve": "wrangler pages dev dist",
+    "test": "node --test tests/"
   },
   "devDependencies": {
     "@11ty/eleventy": "^3.1.2",
