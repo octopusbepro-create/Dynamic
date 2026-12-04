@@ -5,8 +5,9 @@
  * get 202 Accepted, 400 with per-field errors, or 429 when sending too often. Form posts are sent
  * back to the contact page with ?sent=1 or ?error=1.
  *
- * Storage and rate limiting use the Workers KV namespace bound as CLUB_KV (see wrangler.toml and the
- * README). Without it, messages are only written to the Functions log and there is no rate limit,
+ * Storage and rate limiting use the Workers KV namespace bound as CLUB_KV in the Pages project's
+ * settings (see "Deploying to Cloudflare" in the README). Without it, messages are only written
+ * to the Functions log and there is no rate limit,
  * which is fine for trying the site out but not for real use.
  */
 

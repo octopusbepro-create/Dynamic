@@ -72,30 +72,36 @@ API behave as they will in production. Other scripts:
 | `npm run build` | Builds the site into `dist/` (Eleventy for HTML, Tailwind for CSS) |
 | `npm run serve` | Serves an existing `dist/` with the API |
 | `npm test` | Unit tests for the shared helpers (`tests/`) |
-| `npm run deploy` | Builds and uploads to Cloudflare Pages (needs `npx wrangler login` once) |
 
-To try the contact form with storage locally: `npx wrangler pages dev --kv CLUB_KV`.
+To try the contact form with storage locally: `npx wrangler pages dev dist --kv CLUB_KV`.
 
 ## Deploying to Cloudflare
 
-**With Git (recommended).** In the Cloudflare dashboard: *Workers & Pages → Create → Pages →
-Connect to Git*, pick this repository, then:
+The site deploys through Cloudflare Pages' Git integration: every push builds the site on
+Cloudflare. There is no Wrangler deploy step and no `wrangler.toml`; the settings below live in
+the dashboard.
+
+In the Cloudflare dashboard: *Workers & Pages → Create → **Pages** tab → Connect to Git* (not
+the Workers tab: a Worker would run `npx wrangler deploy`, which this project doesn't use).
+Pick this repository, then:
 
 | Setting | Value |
 |---|---|
+| Framework preset | None |
 | Production branch | `main` |
 | Build command | `npm run build` |
 | Build output directory | `dist` |
-| Environment variable | `NODE_VERSION` = `22` |
+| Root directory | *(leave empty)* |
 
+Node 22 is picked up from `.node-version`. Cloudflare finds the API in `functions/` by itself.
 Every push to `main` then deploys, and other branches get preview links.
 
 **Contact message storage.** Without it the form works but messages only reach the Functions log.
 
-1. `npx wrangler kv namespace create CLUB_KV`
-2. Paste the id it prints into `wrangler.toml` (the commented `[[kv_namespaces]]` block) and
-   uncomment it, or bind `CLUB_KV` in the dashboard under *Settings → Bindings*.
-3. Messages appear in the dashboard under *Storage → KV*, keyed `contact:<time>:<id>`.
+1. Create a namespace under *Storage & Databases → KV* (or `npx wrangler kv namespace create CLUB_KV`).
+2. In the Pages project, *Settings → Bindings → Add → KV namespace*: name it `CLUB_KV` and
+   pick the namespace. Do this for Production (and Preview if wanted), then redeploy.
+3. Messages appear in the namespace, keyed `contact:<time>:<id>`.
 
 For a strict limit against floods, also add a rate-limiting rule for `/api/contact` under
 *Security → WAF*; the KV counter is approximate.
@@ -106,7 +112,7 @@ For a strict limit against floods, also add a rate-limiting rule for `/api/conta
 
 ```
 eleventy.config.js        Eleventy setup: folders, filters used by the templates
-wrangler.toml             Cloudflare Pages settings (output folder, KV binding)
+.node-version             Node version for Cloudflare's build (22)
 functions/
   api/[[path]].js         The API: every /api/* request
   _lib/                   Contact endpoint and JSON response helpers (not routes)
