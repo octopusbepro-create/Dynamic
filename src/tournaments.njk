@@ -1,0 +1,91 @@
+---
+layout: layouts/base.njk
+permalink: /tournaments.html
+title: Турнири
+navKey: tournaments
+eleventyComputed:
+  description: "Резултати от турнирите и класиране в {{ standings.name }}."
+---
+{# Tournaments page: each tournament with its podium and photos, then the season table. #}
+
+{% set header = { eyebrow: "Турнири", title: "Резултати и класиране", intro: "Клубът е домакин на кръгове от националния турнир по тенис на маса Spirit of Bulgaria. Тук са резултатите и класирането за сезона." } %}
+{% include "partials/page-header.njk" %}
+
+{% for tournament in tournaments %}
+    <section class="py-20 sm:py-24" aria-labelledby="t-{{ tournament.id }}">
+        <div class="container-page">
+            <p class="eyebrow">{{ tournament.date | longDate }} · {{ tournament.venue }}</p>
+            <h2 id="t-{{ tournament.id }}" class="heading-display mt-3">{{ tournament.name }}</h2>
+            <p class="mt-4 max-w-3xl leading-relaxed text-neutral-600">{{ tournament.summary }}</p>
+
+            {# Podium drawn like the real one in the hall: 2 – 1 – 3, with 1st tallest. #}
+            <div class="mt-12 flex items-end justify-center gap-2 sm:gap-4" role="list" aria-label="Призьори">
+                {% for place in tournament.podium | podiumOrder %}
+                    {%- set height = "h-40" if place.place == 1 else ("h-28" if place.place == 2 else "h-20") -%}
+                    <div class="flex w-28 flex-col items-center text-center sm:w-44" role="listitem">
+                        <span class="mb-3 text-sm font-bold leading-tight sm:text-base">{{ place.player }}</span>
+                        <div class="{{ height }} flex w-full items-start justify-center rounded-t-xl pt-3 font-display text-4xl font-black italic {{ 'bg-brand-red text-white' if place.place == 1 else 'bg-brand-black text-white' }}">
+                            {{ place.place }}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            {% if tournament.images.length %}
+                <div class="mt-14 grid gap-4 md:grid-cols-3">
+                    {% for file in tournament.images %}
+                        {%- set image = gallery.images | findImage(file) -%}
+                        <figure class="overflow-hidden rounded-2xl bg-brand-paper">
+                            <a href="/images/gallery/{{ file }}" target="_blank" rel="noopener" class="block">
+                                <img src="/images/gallery/{{ file }}" alt="{{ image.alt if image else tournament.name }}" class="aspect-[4/3] w-full object-cover transition hover:opacity-90" loading="lazy" />
+                            </a>
+                            {% if image %}<figcaption class="px-4 py-3 text-sm font-semibold">{{ image.caption }}</figcaption>{% endif %}
+                        </figure>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+    </section>
+{% endfor %}
+
+{# ---------- Season table ---------- #}
+<section class="bg-brand-paper py-20 sm:py-24" aria-labelledby="standings-title">
+    <div class="container-page">
+        <p class="eyebrow">Класиране · след {{ standings.roundsPlayed }} от {{ standings.roundCount }} кръга</p>
+        <h2 id="standings-title" class="heading-display mt-3">{{ standings.name }}</h2>
+        <p class="mt-4 text-sm text-neutral-500">Първите {{ standings.standings.length }} в общото класиране.</p>
+
+        <div class="card mt-8 overflow-x-auto">
+            <table class="w-full min-w-[36rem] text-left text-sm">
+                <thead class="bg-brand-black text-xs uppercase tracking-wider text-white">
+                    <tr>
+                        <th scope="col" class="px-4 py-3">#</th>
+                        <th scope="col" class="px-4 py-3">Състезател</th>
+                        {% for round in range(1, standings.roundsPlayed + 1) %}
+                            <th scope="col" class="px-4 py-3 text-right">{{ round }} кръг</th>
+                        {% endfor %}
+                        <th scope="col" class="px-4 py-3 text-right">Точки</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-neutral-100">
+                    {% for entry in standings.standings %}
+                        <tr class="{{ 'bg-brand-red/5' if entry.rank <= 3 }}">
+                            <td class="px-4 py-3 font-display font-black italic {{ 'text-brand-red' if entry.rank <= 3 else 'text-neutral-400' }}">{{ entry.rank }}</td>
+                            <th scope="row" class="px-4 py-3 font-semibold">
+                                {{ entry.player }}
+                                <span class="block text-xs font-normal text-neutral-500">{{ entry.town }}</span>
+                            </th>
+                            {% for round in range(0, standings.roundsPlayed) %}
+                                {%- set points = entry.roundPoints[round] -%}
+                                <td class="px-4 py-3 text-right tabular-nums text-neutral-600">{{ "–" if points == null else points }}</td>
+                            {% endfor %}
+                            <td class="px-4 py-3 text-right font-bold tabular-nums">{{ entry.total }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+{% include "partials/call-to-action.njk" %}

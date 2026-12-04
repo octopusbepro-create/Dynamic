@@ -8,9 +8,14 @@ The site is in Bulgarian; the code, comments and docs are in English.
 
 | | |
 |---|---|
-| **Stack** | ASP.NET Core 10 (Razor Pages + minimal APIs), Tailwind CSS 4, vanilla JS |
-| **Data** | In memory for now; a database comes later (see [Roadmap](#roadmap)) |
-| **Auth** | None yet; ASP.NET Core Identity is planned for club staff |
+| **Hosting** | [Cloudflare Pages](https://pages.cloudflare.com/): static pages + Pages Functions for the API |
+| **Stack** | [Eleventy 3](https://www.11ty.dev/) (Nunjucks templates), Tailwind CSS 4, vanilla JS |
+| **Data** | JavaScript files in `src/_data/`, shared by the pages and the API |
+| **Storage** | Contact messages in Workers KV (`CLUB_KV`), optional |
+
+> The first version was ASP.NET Core. Cloudflare Pages can't run .NET, so the site was rebuilt
+> to look and work the same as static pages plus a small JavaScript API. The .NET code is in the
+> git history (before the "Rebuild for Cloudflare Pages" commit).
 
 ## Pages
 
@@ -20,80 +25,107 @@ The site is in Bulgarian; the code, comments and docs are in English.
 | `/about` | За клуба (About) | Who the club is, what it offers, the hall |
 | `/training` | Тренировки (Training) | Groups, weekly timetable (today highlighted), opening hours, first visit tips |
 | `/tournaments` | Турнири (Tournaments) | Results with podium, bracket and ranking images, season table |
-| `/gallery` | Галерия (Gallery) | All photos, filterable (`?category=hall`), with a full-size viewer |
-| `/contact` | Контакти (Contact) | Address, phone, hours, Google map, contact form |
+| `/gallery` | Галерия (Gallery) | All photos; `/gallery/hall`, `/gallery/tournaments`, `/gallery/results` filter them; full-size viewer |
+| `/contact` | Контакти (Contact) | Address, phone, hours, Google map, contact form (`?topic=kids` pre-selects a topic) |
+
+Pages are built ahead of time, so "today" (home page card, highlighted timetable column) is
+picked in the browser by `src/js/site.js`, using Bulgarian time (`Europe/Sofia`).
 
 ## API
 
-Minimal API endpoints in `src/Dynamic.Web/Endpoints/ClubApiEndpoints.cs`. In Development, the OpenAPI
-document is at `/openapi/v1.json`.
+Served by `functions/api/[[path]].js`. Errors use the ProblemDetails shape
+`{ title, status, errors? }`.
 
-| Method | Route | Description |
+| Method | URL | Returns |
 |---|---|---|
-| GET | `/api/club` | Club name, address and contact details |
-| GET | `/api/training` | Training groups with weekly sessions, plus opening hours |
-| GET | `/api/training/today` | Sessions taking place today (Europe/Sofia time) |
+| GET | `/api/club` | Name, address, phone, e-mail, links |
+| GET | `/api/training` | Groups with their slots, and opening hours |
+| GET | `/api/training/today` | Today's sessions (Bulgarian time) |
 | GET | `/api/tournaments` | All tournaments, newest first |
-| GET | `/api/tournaments/{id}` | One tournament (404 if unknown) |
-| GET | `/api/standings` | Current season table |
-| GET | `/api/gallery?category=hall` | Gallery photos, optionally by category (`hall`, `tournaments`, `results`) |
-| POST | `/api/contact` | Contact form message. 202 on success, 400 with field errors, 429 after 5 messages per 10 min per IP |
+| GET | `/api/tournaments/{id}` | One tournament, or 404 |
+| GET | `/api/standings` | Season table |
+| GET | `/api/gallery?category=hall` | Photos, optionally one category (`hall`, `tournaments`, `results`); 400 for others |
+| POST | `/api/contact` | 202 `{ id }`; 400 with per-field errors; 429 after 5 messages in 10 minutes |
+
+`/api/contact` takes JSON (from the page's script) or a normal form post when JavaScript is off;
+form posts are redirected back to `/contact?sent=1` or `?error=1`. A hidden "website" field
+catches bots.
 
 ## Getting started
 
 ### Requirements
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
-- [Node.js](https://nodejs.org/) 20+ (only used to compile Tailwind CSS)
+- [Node.js](https://nodejs.org/) 22 or later
 
 ### Run
 
 ```bash
-cd src/Dynamic.Web
-dotnet run
+npm install
+npm run dev      # builds, watches for changes, serves at http://localhost:8788
 ```
 
-Then open http://localhost:5080.
+`npm run dev` uses Cloudflare's own local server (`wrangler pages dev`), so the pages and the
+API behave as they will in production. Other scripts:
 
-The first build runs `npm install`, and every build runs `npm run css:build`, which compiles
-`Styles/app.css` to `wwwroot/css/site.css`. You don't need to run npm yourself.
+| Script | Does |
+|---|---|
+| `npm run build` | Builds the site into `dist/` (Eleventy for HTML, Tailwind for CSS) |
+| `npm run serve` | Serves an existing `dist/` with the API |
+| `npm test` | Unit tests for the shared helpers (`tests/`) |
+| `npm run deploy` | Builds and uploads to Cloudflare Pages (needs `npx wrangler login` once) |
 
-### Working on styles
+To try the contact form with storage locally: `npx wrangler pages dev --kv CLUB_KV`.
 
-Run Tailwind in watch mode in a second terminal so CSS rebuilds whenever markup changes:
+## Deploying to Cloudflare
 
-```bash
-cd src/Dynamic.Web
-npm run css:watch     # terminal 1
-dotnet watch          # terminal 2
-```
+**With Git (recommended).** In the Cloudflare dashboard: *Workers & Pages → Create → Pages →
+Connect to Git*, pick this repository, then:
 
-To build without Node (e.g. on a CI server that already has the CSS), pass
-`-p:SkipTailwind=true`.
+| Setting | Value |
+|---|---|
+| Production branch | `main` |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+| Environment variable | `NODE_VERSION` = `22` |
+
+Every push to `main` then deploys, and other branches get preview links.
+
+**Contact message storage.** Without it the form works but messages only reach the Functions log.
+
+1. `npx wrangler kv namespace create CLUB_KV`
+2. Paste the id it prints into `wrangler.toml` (the commented `[[kv_namespaces]]` block) and
+   uncomment it, or bind `CLUB_KV` in the dashboard under *Settings → Bindings*.
+3. Messages appear in the dashboard under *Storage → KV*, keyed `contact:<time>:<id>`.
+
+For a strict limit against floods, also add a rate-limiting rule for `/api/contact` under
+*Security → WAF*; the KV counter is approximate.
+
+**Custom domain.** *Pages project → Custom domains → Set up a domain.*
 
 ## Project structure
 
 ```
-Dynamic.slnx
-src/Dynamic.Web/
-├── Program.cs              Service registration and HTTP pipeline
-├── appsettings.json        Club details ("Club" section): name, address, phone, map
-├── Models/                 Records shared by pages and API (training, tournaments, gallery, contact)
-├── Services/               IClubContentService / IContactMessageStore + in-memory implementations,
-│                           ClubClock (Bulgarian time), BulgarianText (day and date names)
-├── Endpoints/              Minimal API endpoints under /api
-├── Pages/                  Razor Pages, one .cshtml + .cshtml.cs per page
-│   └── Shared/             _Layout, _PageHeader, _CallToAction
-├── Styles/app.css          Tailwind source: brand colours, fonts, shared component classes
-└── wwwroot/
-    ├── images/             logo.jpg and gallery/ photos (renamed from the client's originals)
-    ├── js/site.js          Mobile menu, gallery viewer, contact form submission
-    └── css/site.css        Generated by Tailwind (git-ignored)
+eleventy.config.js        Eleventy setup: folders, filters used by the templates
+wrangler.toml             Cloudflare Pages settings (output folder, KV binding)
+functions/
+  api/[[path]].js         The API: every /api/* request
+  _lib/                   Contact endpoint and JSON response helpers (not routes)
+src/
+  _data/                  Content: club, training, tournaments, standings, gallery, nav
+  _includes/layouts/      Page frame: header, navigation, footer
+  _includes/partials/     Page header and call-to-action blocks
+  lib/                    Helpers shared by pages and API: Bulgarian names, schedule, contact checks
+  *.njk                   One template per page (gallery.njk builds one page per category)
+  js/site.js              Mobile menu, photo viewer, contact form, today's training
+  styles/app.css          Tailwind source: brand colours, fonts, components
+  images/                 Logo and gallery photos
+  _headers                Security and cache headers for Cloudflare
+tests/                    Unit tests (node --test)
 ```
 
 ### Design
 
-Colours come from the club logo and are defined once, in `Styles/app.css`:
+Colours come from the club logo and are defined once, in `src/styles/app.css`:
 
 | Token | Value | Used for |
 |---|---|---|
@@ -105,16 +137,20 @@ Headings use heavy italic uppercase Montserrat to echo the "Динамик" word
 
 ### Where to change content
 
+Edit the file, commit, push: Cloudflare rebuilds the site.
+
 | To change | Edit |
 |---|---|
-| Name, address, phone, e-mail, Facebook, map | `appsettings.json` → `Club` |
-| Training groups, times, opening hours | `Services/InMemoryClubContentService.cs` |
-| Tournaments and standings | `Services/InMemoryClubContentService.cs` |
-| Gallery photos | Add the file to `wwwroot/images/gallery/`, then list it in `InMemoryClubContentService.Gallery` |
+| Name, address, phone, e-mail, Facebook, map, prototype banner | `src/_data/club.js` |
+| Training groups, times, opening hours | `src/_data/training.js` |
+| Tournaments | `src/_data/tournaments.js` |
+| Season table | `src/_data/standings.js` |
+| Gallery photos | Add the file to `src/images/gallery/`, then list it in `src/_data/gallery.js` |
 
 ## To confirm with the client
 
-The prototype shows a yellow banner (`Club:ShowPrototypeNotice`) until these are confirmed:
+The prototype shows a yellow banner (`showPrototypeNotice` in `src/_data/club.js`) until these
+are confirmed:
 
 - [ ] **Phone number**: currently the placeholder `+359 000 000 000`
 - [ ] **E-mail** and **Facebook page URL**: empty, so they're hidden
@@ -128,9 +164,9 @@ Spirit of Bulgaria 2026/2027 round II results (29.11.2026) and the season table.
 
 ## Roadmap
 
-1. **Database**: implement `IClubContentService` and `IContactMessageStore` with EF Core, then
-   swap the two registrations in `Program.cs`. Pages and endpoints don't change.
-2. **Identity**: ASP.NET Core Identity for club staff to read contact messages and edit the
-   schedule, results and gallery. `Program.cs` and `ClubApiEndpoints` mark where it goes.
-3. **E-mail notifications** for new contact messages.
+1. **Database**: move content and messages to [Cloudflare D1](https://developers.cloudflare.com/d1/)
+   so staff can edit them without a code change. The API's JSON stays the same.
+2. **Staff sign-in**: [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/applications/)
+   in front of an `/admin` area to read contact messages and edit the schedule, results and gallery.
+3. **E-mail notifications** for new contact messages (e.g. Cloudflare Email Routing or an e-mail API).
 4. **News/events** page for upcoming tournaments.
