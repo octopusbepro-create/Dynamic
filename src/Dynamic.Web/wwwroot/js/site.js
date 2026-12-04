@@ -125,9 +125,15 @@
   // Scroll position drives it, so it plays forward when scrolling down and rewinds when scrolling
   // up. Progress p runs from 0 to 1 once the scene is fully on screen:
   //
-  //   p 0.000 - 0.300   paddle winds back
-  //   p 0.300 - 0.420   fast forward swing; contact at CONTACT, where the ball launches
-  //   p 0.420 - 1.000   follow-through and settle, while the ball flies, bounces and leaves
+  //   p 0.000 - 0.300   backswing: the hand pulls the paddle in towards the body and the wrist
+  //                     turns the blade over from the red (forehand) to the black (backhand) side
+  //   p 0.300 - 0.385   backhand flick: the hand drives forward and up, the wrist snaps through,
+  //                     leaving a motion streak; contact at CONTACT, where the ball launches
+  //   p 0.385 - 0.550   follow-through, high and forward
+  //   p 0.550 - 1.000   recovery to the ready position, while the ball flies, bounces and leaves
+  //
+  // There is no hand in the picture: the paddle's position, angle and the "turn" of the blade
+  // (a horizontal squash, flipping sides as it passes edge-on) are all a hand would give it.
   //
   // While the page is at the very top, the ball bobs to invite scrolling. Visitors who prefer
   // reduced motion still get the scroll-linked movement (they drive it themselves by scrolling)
@@ -138,6 +144,10 @@
   if (rally) {
     const scene = rally.querySelector("svg");
     const paddle = rally.querySelector("[data-rally-paddle]");
+    const blade = rally.querySelector("[data-rally-blade]");
+    const redFace = rally.querySelector('[data-rally-face="red"]');
+    const blackFace = rally.querySelector('[data-rally-face="black"]');
+    const streak = rally.querySelector("[data-rally-streak]");
     const ball = rally.querySelector("[data-rally-ball]");
     const shadow = rally.querySelector("[data-rally-shadow]");
     const burst = rally.querySelector("[data-rally-burst]");
@@ -147,14 +157,30 @@
 
     // All positions below are in the scene's 1440×760 viewBox units.
 
-    /** Where the player holds the paddle; the paddle rotates around this point. */
-    const GRIP = { x: 1393, y: 800 };
+    const clamp = (value) => Math.min(1, Math.max(0, value));
+    const lerp = (from, to, t) => from + (to - from) * t;
+    const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+    const easeIn = (t) => t * t;
+    const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-    /** Paddle angle (degrees) at rest, leaning towards the table. */
-    const REST_ANGLE = -20;
+    /**
+     * The backhand as keyframes of what the (invisible) hand does:
+     *   x, y   where the hand holds the end of the handle
+     *   angle  wrist angle in degrees (0 = head straight up, negative = leaning towards the table)
+     *   turn   how much of the blade's face we see: 1 = red side square on, negative = black side,
+     *          near 0 = edge-on while it turns over
+     * "ease" shapes the movement from the previous keyframe into this one.
+     */
+    const SWING = [
+      { p: 0, x: 1400, y: 790, angle: -20, turn: 1 }, // ready, red side showing
+      { p: 0.3, x: 1415, y: 820, angle: -5, turn: -0.35, ease: easeOut }, // backswing, blade turned over
+      { p: 0.385, x: 1345, y: 760, angle: -55, turn: -0.9, ease: easeIn }, // flick through the ball
+      { p: 0.55, x: 1300, y: 720, angle: -15, turn: -0.6, ease: easeOut }, // follow-through, high
+      { p: 1, x: 1400, y: 790, angle: -20, turn: 1, ease: easeInOut }, // back to ready
+    ];
 
-    /** Progress at which the forward swing passes the rest angle and meets the ball. */
-    const CONTACT = 0.385;
+    /** Progress at which the flick meets the ball (the third keyframe). */
+    const CONTACT = SWING[2].p;
 
     /** Progress at which the ball has left the scene. */
     const FLIGHT_END = 0.95;
@@ -167,22 +193,25 @@
      * half, then up and off the end of the table. "share" is each arc's part of the flight time.
      */
     const ARCS = [
-      { from: [1245, 640], via: [880, 440], to: [520, 676], share: 0.6 },
+      { from: [1140, 652], via: [850, 440], to: [520, 676], share: 0.6 },
       { from: [520, 676], via: [330, 500], to: [-60, 640], share: 0.4 },
     ];
 
-    const clamp = (value) => Math.min(1, Math.max(0, value));
-    const lerp = (from, to, t) => from + (to - from) * t;
-    const easeOut = (t) => 1 - Math.pow(1 - t, 3);
-    const easeIn = (t) => t * t;
     const bezier = (a, via, b, t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * via + t * t * b;
 
-    /** Paddle rotation in degrees for progress p: wind back, swing through, follow through, settle. */
-    const paddleAngle = (p) => {
-      if (p < 0.3) return lerp(REST_ANGLE, 5, easeOut(p / 0.3));
-      if (p < 0.42) return lerp(5, -45, easeIn((p - 0.3) / 0.12));
-      if (p < 0.6) return lerp(-45, -55, easeOut((p - 0.42) / 0.18));
-      return lerp(-55, -35, easeOut((p - 0.6) / 0.4));
+    /** The paddle's pose at progress p, interpolated between the two surrounding SWING keyframes. */
+    const poseAt = (p) => {
+      const next = SWING.findIndex((key) => key.p >= p);
+      if (next <= 0) return SWING[0];
+      const from = SWING[next - 1];
+      const to = SWING[next];
+      const t = to.ease((p - from.p) / (to.p - from.p));
+      return {
+        x: lerp(from.x, to.x, t),
+        y: lerp(from.y, to.y, t),
+        angle: lerp(from.angle, to.angle, t),
+        turn: lerp(from.turn, to.turn, t),
+      };
     };
 
     /** Ball position for flight time t (0 = contact, 1 = gone). */
@@ -218,7 +247,18 @@
       const flight = clamp((p - CONTACT) / (FLIGHT_END - CONTACT));
       const position = ballAt(flight);
 
-      paddle.setAttribute("transform", `translate(${GRIP.x} ${GRIP.y}) rotate(${paddleAngle(p)})`);
+      // Paddle: hand position and wrist angle on the whole paddle; the blade's turn as a horizontal
+      // squash (never fully 0, so the edge stays visible), showing the red or black rubber by side.
+      const pose = poseAt(p);
+      const turn = Math.sign(pose.turn || 1) * Math.max(0.06, Math.abs(pose.turn));
+      paddle.setAttribute("transform", `translate(${pose.x} ${pose.y}) rotate(${pose.angle})`);
+      blade.setAttribute("transform", `scale(${turn} 1)`);
+      redFace.style.display = turn > 0 ? "" : "none";
+      blackFace.style.display = turn > 0 ? "none" : "";
+
+      // Motion streak: visible only during the fast flick, strongest just before contact.
+      const flick = clamp((p - 0.3) / (CONTACT - 0.3));
+      streak.setAttribute("opacity", p > 0.3 && p < CONTACT + 0.04 ? String(Math.sin(flick * Math.PI * 0.85) * 0.9) : "0");
 
       // The ball fades out at the very end of its flight.
       ball.setAttribute("transform", `translate(${position.x} ${position.y})`);

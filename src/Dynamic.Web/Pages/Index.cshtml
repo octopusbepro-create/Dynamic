@@ -28,6 +28,34 @@
             <pattern id="rally-net-mesh" width="6" height="6" patternUnits="userSpaceOnUse">
                 <path d="M0 0h6v6" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1" />
             </pattern>
+
+            @* Paddle materials: shaded red and black rubbers, the rubber's pip texture, and wood for the blade and handle. *@
+            <linearGradient id="rally-rubber-red" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#f4434a" />
+                <stop offset="0.5" stop-color="#d8121a" />
+                <stop offset="1" stop-color="#96090e" />
+            </linearGradient>
+            <linearGradient id="rally-rubber-black" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#46464c" />
+                <stop offset="0.45" stop-color="#1b1b1e" />
+                <stop offset="1" stop-color="#050506" />
+            </linearGradient>
+            <pattern id="rally-pips" width="5" height="5" patternUnits="userSpaceOnUse">
+                <circle cx="2.5" cy="2.5" r="0.9" fill="#000000" fill-opacity="0.2" />
+            </pattern>
+            <linearGradient id="rally-wood" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#9d6831" />
+                <stop offset="0.35" stop-color="#e0ae74" />
+                <stop offset="0.7" stop-color="#c88d50" />
+                <stop offset="1" stop-color="#8a5726" />
+            </linearGradient>
+            <linearGradient id="rally-streak" x1="1" y1="0" x2="0" y2="0">
+                <stop offset="0" stop-color="#ffffff" stop-opacity="0" />
+                <stop offset="1" stop-color="#ffffff" stop-opacity="0.5" />
+            </linearGradient>
+            <filter id="rally-paddle-shadow" x="-30%" y="-30%" width="160%" height="160%">
+                <feDropShadow dx="0" dy="12" stdDeviation="9" flood-color="#000000" flood-opacity="0.55" />
+            </filter>
         </defs>
 
         @* Red glow behind the paddle, echoing the logo's red. *@
@@ -54,28 +82,53 @@
         }
 
         @* Burst lines at the moment of contact (positioned at the ball's start). *@
-        <g transform="translate(1245 640)" opacity="0" data-rally-burst>
+        <g transform="translate(1140 652)" opacity="0" data-rally-burst>
             <g stroke="#ffffff" stroke-width="5" stroke-linecap="round" data-rally-burst-lines>
                 <path d="M0 -44v16M0 28v16M-44 0h16M28 0h16M-31 -31l11 11M20 20l11 11M-31 31l11 -11M20 -20l11 -11" />
             </g>
         </g>
 
         @* The ball. The outer group moves along the flight path; the inner circle bobs while waiting to be hit. *@
-        <g transform="translate(1245 640)" data-rally-ball>
+        <g transform="translate(1140 652)" data-rally-ball>
             <circle r="14" fill="url(#rally-ball-fill)" stroke="#000000" stroke-opacity="0.25" data-rally-ball-inner />
         </g>
 
+        @* Motion streak left by the paddle head during the fast forward swing (backswing → contact). *@
+        <path d="M1399 643 Q1320 735 1199 658" fill="none" stroke="url(#rally-streak)" stroke-width="30" stroke-linecap="round" opacity="0" data-rally-streak />
+
         @*
-            Paddle: red rubber, black edge and handle, as in the logo. Drawn with the end of the handle at
-            (0, 0) so rotating the group swings it around the player's grip at (1393, 800). Sized and placed
-            so the head stays on screen and below the logo on desktop; at rest it touches the ball.
+            Paddle, drawn like a real one: shaped blade with a thin wood rim, red rubber on the forehand
+            side and black on the backhand side (both with pip texture), and a flared wooden handle.
+            Local coordinates put the end of the handle at (0, 0) with the head pointing up, so the
+            group's translate is where the (invisible) hand holds it and rotate is the wrist.
+            The blade group is squashed horizontally by the script to show the blade turning over
+            during the backhand, and the script swaps which rubber is visible as it flips.
         *@
-        <g transform="translate(1393 800) rotate(-20)" data-rally-paddle>
-            <rect x="-14" y="-95" width="28" height="95" rx="8" fill="#0d0d0f" />
-            <rect x="-7" y="-88" width="4" height="80" rx="2" fill="#ffffff" opacity="0.12" />
-            <circle cx="0" cy="-170" r="76" fill="#0d0d0f" />
-            <circle cx="0" cy="-170" r="69" fill="#e3141b" />
-            <ellipse cx="-23" cy="-197" rx="25" ry="14" fill="#ffffff" opacity="0.16" transform="rotate(-35 -23 -197)" />
+        <g transform="translate(1400 790) rotate(-20)" filter="url(#rally-paddle-shadow)" data-rally-paddle>
+            @* Flared ("anatomic") wooden handle with grain, a maker's plate, and a slight edge shine. *@
+            <path d="M-14 -98 L14 -98 C15 -70 12 -45 14 -25 C16 -10 18 -4 16 0 L-16 0 C-18 -4 -16 -10 -14 -25 C-12 -45 -15 -70 -14 -98 Z" fill="url(#rally-wood)" />
+            <path d="M-6 -95 C-8 -65 -5 -35 -8 -4 M3 -95 C5 -60 2 -30 5 -3 M9 -90 C10 -60 8 -35 10 -8" fill="none" stroke="#6b4118" stroke-opacity="0.35" stroke-width="1.2" />
+            <rect x="-8" y="-72" width="16" height="24" rx="3" fill="#121214" />
+            <rect x="-8" y="-52" width="16" height="3" fill="#e3141b" />
+            <path d="M-16 0 L16 0" stroke="#5a3613" stroke-width="2" />
+
+            @* Blade: wood rim (the ply edge), then the visible rubber. Squashed by the script as it turns. *@
+            <g data-rally-blade>
+                <path d="M-18 -98 C-52 -104 -80 -134 -80 -176 C-80 -222 -44 -258 0 -258 C44 -258 80 -222 80 -176 C80 -134 52 -104 18 -98 Z" fill="#a8733e" stroke="#4d2e10" stroke-width="1.5" />
+                <g data-rally-face="red">
+                    <path d="M-15 -105 C-47 -111 -74 -139 -74 -176 C-74 -218 -41 -252 0 -252 C41 -252 74 -218 74 -176 C74 -139 47 -111 15 -105 Z" fill="url(#rally-rubber-red)" />
+                    <path d="M-15 -105 C-47 -111 -74 -139 -74 -176 C-74 -218 -41 -252 0 -252 C41 -252 74 -218 74 -176 C74 -139 47 -111 15 -105 Z" fill="url(#rally-pips)" />
+                    <ellipse cx="-26" cy="-210" rx="30" ry="15" fill="#ffffff" opacity="0.18" transform="rotate(-35 -26 -210)" />
+                    @* Small rubber logo near the throat, as on real sheets. *@
+                    <rect x="-13" y="-128" width="26" height="9" rx="2" fill="#ffffff" opacity="0.75" />
+                </g>
+                <g data-rally-face="black" style="display: none">
+                    <path d="M-15 -105 C-47 -111 -74 -139 -74 -176 C-74 -218 -41 -252 0 -252 C41 -252 74 -218 74 -176 C74 -139 47 -111 15 -105 Z" fill="url(#rally-rubber-black)" />
+                    <path d="M-15 -105 C-47 -111 -74 -139 -74 -176 C-74 -218 -41 -252 0 -252 C41 -252 74 -218 74 -176 C74 -139 47 -111 15 -105 Z" fill="url(#rally-pips)" />
+                    <ellipse cx="-26" cy="-210" rx="30" ry="15" fill="#ffffff" opacity="0.1" transform="rotate(-35 -26 -210)" />
+                    <rect x="-13" y="-128" width="26" height="9" rx="2" fill="#e3141b" opacity="0.85" />
+                </g>
+            </g>
         </g>
     </svg>
 
@@ -99,9 +152,12 @@
             </div>
         </div>
 
-        @* Club logo (desktop only; on phones the header logo is enough and the scene needs the room). *@
-        <div class="hidden justify-self-end lg:block">
-            <div class="grid size-72 place-items-center overflow-hidden rounded-full bg-white p-9 shadow-2xl shadow-black/50 ring-8 ring-white/10">
+        @*
+            Club logo (desktop only; on phones the header logo is enough and the scene needs the room).
+            Kept compact and at the top of its column so the paddle's stroke below it stays in full view.
+        *@
+        <div class="hidden self-start justify-self-end lg:block">
+            <div class="grid size-52 place-items-center overflow-hidden rounded-full bg-white p-7 shadow-2xl shadow-black/50 ring-8 ring-white/10">
                 <img src="~/images/logo.jpg" alt="Логото на @club.Name" class="size-full object-contain" />
             </div>
         </div>
