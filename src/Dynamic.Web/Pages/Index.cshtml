@@ -5,135 +5,13 @@
     var club = Model.Club;
 }
 
-@* ---------- Hero: scroll-driven close-up backhand as the background, wordmark-style heading, two calls to action ---------- *@
-@*
-    On desktop the hero is pinned (sticky, just under the 4.5rem header) while the visitor scrolls through
-    the extra 22rem of this wrapper, so the whole stroke plays with the scene fully in view; then the page
-    carries on. On phones nothing is pinned and the stroke plays as the scene scrolls past.
-*@
-<div class="bg-brand-black lg:h-[calc(max(100svh_-_4.5rem,36rem)_+_22rem)]" data-rally-pin>
-<section class="relative isolate overflow-hidden bg-brand-black text-white lg:sticky lg:top-18 lg:flex lg:h-[max(calc(100svh_-_4.5rem),36rem)] lg:items-center" data-rally>
-    @*
-        Background scene: a close-up of a paddle playing a backhand, with no player drawn. The racket's path,
-        wrist angle and face turn were traced frame by frame from a reference clip of a real backhand, then
-        redrawn as vector art so it stays sharp at any size. Scrolling moves through the stroke (and scrolling
-        back up rewinds it), driven by section 4 of wwwroot/js/site.js. Coordinates are in the 1100×760
-        viewBox; on desktop "xMaxYMid meet" keeps the whole stroke in view at the right of the hero (the script
-        switches to "xMidYMid slice" on narrow screens so the racket stays big). .hero-scene
-        (Styles/app.css) fades its edges into the black background. Decorative only (aria-hidden).
-    *@
-    <svg viewBox="0 0 1100 760" preserveAspectRatio="xMaxYMid meet"
-         class="hero-scene pointer-events-none absolute inset-x-0 bottom-10 -z-10 h-96 w-full sm:h-[28rem] lg:inset-y-0 lg:right-0 lg:left-auto lg:h-full lg:w-[78%]"
-         aria-hidden="true" data-rally-scene>
-        <defs>
-            <radialGradient id="rally-glow" cx="0.5" cy="0.55" r="0.5">
-                <stop offset="0" stop-color="#e3141b" stop-opacity="0.32" />
-                <stop offset="1" stop-color="#e3141b" stop-opacity="0" />
-            </radialGradient>
-            <radialGradient id="rally-ball-fill" cx="0.35" cy="0.3" r="0.75">
-                <stop offset="0" stop-color="#ffffff" />
-                <stop offset="0.55" stop-color="#eeeeee" />
-                <stop offset="1" stop-color="#b5b5b5" />
-            </radialGradient>
+@* ---------- Hero: club logo on a red glow, wordmark-style heading, two calls to action ---------- *@
+<section class="relative isolate overflow-hidden bg-brand-black text-white">
+    @* Red light behind the logo (right on desktop, below the text on phones), echoing the logo's red. *@
+    <div class="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_50%_78%,rgb(227_20_27/0.4),rgb(227_20_27/0.1)_35%,transparent_60%)] lg:bg-[radial-gradient(circle_at_75%_50%,rgb(227_20_27/0.45),rgb(227_20_27/0.12)_30%,transparent_55%)]" aria-hidden="true"></div>
 
-            @* Paddle materials: shaded red and black rubbers, the rubber's pip texture, and wood for the blade and handle. *@
-            <linearGradient id="rally-rubber-red" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#f4434a" />
-                <stop offset="0.5" stop-color="#d8121a" />
-                <stop offset="1" stop-color="#96090e" />
-            </linearGradient>
-            <linearGradient id="rally-rubber-black" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#4a4a50" />
-                <stop offset="0.45" stop-color="#1d1d20" />
-                <stop offset="1" stop-color="#060607" />
-            </linearGradient>
-            <pattern id="rally-pips" width="5" height="5" patternUnits="userSpaceOnUse">
-                <circle cx="2.5" cy="2.5" r="0.9" fill="#000000" fill-opacity="0.2" />
-            </pattern>
-            <linearGradient id="rally-wood" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0" stop-color="#9d6831" />
-                <stop offset="0.35" stop-color="#e0ae74" />
-                <stop offset="0.7" stop-color="#c88d50" />
-                <stop offset="1" stop-color="#8a5726" />
-            </linearGradient>
-            <filter id="rally-paddle-shadow" x="-30%" y="-30%" width="160%" height="160%">
-                <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#000000" flood-opacity="0.6" />
-            </filter>
-            <filter id="rally-ghost-blur" x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="6" />
-            </filter>
-        </defs>
-
-        @* Soft red light where the stroke happens, echoing the logo's red. *@
-        <rect width="1100" height="760" fill="url(#rally-glow)" />
-
-        @*
-            Motion trail: blurred white silhouettes of the paddle a moment behind it, shown only during the
-            fast part of the stroke. Same local coordinates as the paddle below.
-        *@
-        @for (var i = 1; i <= 3; i++)
-        {
-            <g opacity="0" filter="url(#rally-ghost-blur)" data-rally-ghost="@i">
-                <g transform="scale(1.4)">
-                    <path d="M-14 -98 L14 -98 C15 -70 12 -45 14 -25 C16 -10 18 -4 16 0 L-16 0 C-18 -4 -16 -10 -14 -25 C-12 -45 -15 -70 -14 -98 Z" fill="#ffffff" />
-                    <path d="M-18 -98 C-52 -104 -80 -134 -80 -176 C-80 -222 -44 -258 0 -258 C44 -258 80 -222 80 -176 C80 -134 52 -104 18 -98 Z" fill="#ffffff" data-rally-ghost-blade />
-                </g>
-            </g>
-        }
-
-        @* Fading copies of the ball that follow it in flight. *@
-        @for (var i = 1; i <= 4; i++)
-        {
-            <circle r="30" fill="#ffffff" opacity="0" data-rally-trail="@i" />
-        }
-
-        @* The ball (40 mm, sized against the paddle's 15 cm blade). *@
-        <circle r="30" fill="url(#rally-ball-fill)" opacity="0" data-rally-ball />
-
-        @*
-            The paddle, drawn like a real one: shaped blade with a wood rim, red rubber on one side and black
-            on the other (both with pip texture), and a flared wooden handle. Local coordinates put the end of
-            the handle at (0, 0) with the head pointing up, so the group's translate is where the (invisible)
-            hand holds it and rotate is the wrist; scale(1.4) is the close-up. The script squashes the blade
-            horizontally to show it turning, and swaps which rubber is visible as it passes edge-on.
-        *@
-        <g transform="translate(744 585) rotate(121)" filter="url(#rally-paddle-shadow)" data-rally-paddle>
-            <g transform="scale(1.4)">
-                @* Flared ("anatomic") wooden handle with grain and a maker's plate. *@
-                <path d="M-14 -98 L14 -98 C15 -70 12 -45 14 -25 C16 -10 18 -4 16 0 L-16 0 C-18 -4 -16 -10 -14 -25 C-12 -45 -15 -70 -14 -98 Z" fill="url(#rally-wood)" />
-                <path d="M-6 -95 C-8 -65 -5 -35 -8 -4 M3 -95 C5 -60 2 -30 5 -3 M9 -90 C10 -60 8 -35 10 -8" fill="none" stroke="#6b4118" stroke-opacity="0.35" stroke-width="1.2" />
-                <rect x="-8" y="-72" width="16" height="24" rx="3" fill="#121214" />
-                <rect x="-8" y="-52" width="16" height="3" fill="#e3141b" />
-                <path d="M-16 0 L16 0" stroke="#5a3613" stroke-width="2" />
-
-                @* Blade: wood rim (the ply edge), then the visible rubber. *@
-                <g data-rally-blade>
-                    <path d="M-18 -98 C-52 -104 -80 -134 -80 -176 C-80 -222 -44 -258 0 -258 C44 -258 80 -222 80 -176 C80 -134 52 -104 18 -98 Z" fill="#a8733e" stroke="#4d2e10" stroke-width="1.5" />
-                    <g data-rally-face="red">
-                        <path d="M-15 -105 C-47 -111 -74 -139 -74 -176 C-74 -218 -41 -252 0 -252 C41 -252 74 -218 74 -176 C74 -139 47 -111 15 -105 Z" fill="url(#rally-rubber-red)" />
-                        <path d="M-15 -105 C-47 -111 -74 -139 -74 -176 C-74 -218 -41 -252 0 -252 C41 -252 74 -218 74 -176 C74 -139 47 -111 15 -105 Z" fill="url(#rally-pips)" />
-                        <ellipse cx="-26" cy="-210" rx="30" ry="15" fill="#ffffff" opacity="0.18" transform="rotate(-35 -26 -210)" />
-                        @* Small rubber logo near the throat, as on real sheets. *@
-                        <rect x="-13" y="-128" width="26" height="9" rx="2" fill="#ffffff" opacity="0.75" />
-                    </g>
-                    <g data-rally-face="black" style="display: none">
-                        <path d="M-15 -105 C-47 -111 -74 -139 -74 -176 C-74 -218 -41 -252 0 -252 C41 -252 74 -218 74 -176 C74 -139 47 -111 15 -105 Z" fill="url(#rally-rubber-black)" />
-                        <path d="M-15 -105 C-47 -111 -74 -139 -74 -176 C-74 -218 -41 -252 0 -252 C41 -252 74 -218 74 -176 C74 -139 47 -111 15 -105 Z" fill="url(#rally-pips)" />
-                        <ellipse cx="-26" cy="-210" rx="30" ry="15" fill="#ffffff" opacity="0.1" transform="rotate(-35 -26 -210)" />
-                        <rect x="-13" y="-128" width="26" height="9" rx="2" fill="#e3141b" opacity="0.85" />
-                    </g>
-                    @* Light rim, like the outlined racket in the reference clip; the script brightens it as the blade turns edge-on so it never vanishes against the black. *@
-                    <path d="M-18 -98 C-52 -104 -80 -134 -80 -176 C-80 -222 -44 -258 0 -258 C44 -258 80 -222 80 -176 C80 -134 52 -104 18 -98 Z" fill="none" stroke="#f3e6d6" stroke-width="2.5" vector-effect="non-scaling-stroke" opacity="0.3" data-rally-rim />
-                </g>
-            </g>
-        </g>
-    </svg>
-
-    @* Darkens the left side a little so the heading and text stay easy to read over the scene. *@
-    <div class="absolute inset-0 -z-10 bg-gradient-to-r from-brand-black/80 via-brand-black/30 to-transparent" aria-hidden="true"></div>
-
-    <div class="container-page pt-20 pb-96 sm:pt-28 sm:pb-[28rem] lg:py-16">
-        <div class="max-w-2xl">
+    <div class="container-page grid items-center gap-14 pt-20 pb-28 sm:pt-28 lg:grid-cols-[1.4fr_1fr] lg:py-28">
+        <div>
             <p class="eyebrow">@club.Tagline · @club.City</p>
             <h1 class="mt-5 font-display text-5xl font-black uppercase italic leading-[0.95] tracking-tight sm:text-7xl">
                 @club.ShortName
@@ -148,9 +26,15 @@
                 <a asp-page="/Training" class="btn-outline">График на тренировките</a>
             </div>
         </div>
+
+        @* The club logo in a white disc: beside the text on desktop, centred below it on phones. *@
+        <div class="justify-self-center lg:justify-self-end">
+            <div class="grid size-64 place-items-center overflow-hidden rounded-full bg-white p-8 shadow-2xl shadow-black/60 ring-8 ring-white/10 sm:size-80 sm:p-10">
+                <img src="~/images/logo.jpg" alt="Логото на @club.Name" class="size-full object-contain" />
+            </div>
+        </div>
     </div>
 </section>
-</div>
 
 @* ---------- Quick facts: where, when (today), how to reach us ---------- *@
 <section class="relative z-10 -mt-10">
