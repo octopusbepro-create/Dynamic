@@ -115,13 +115,14 @@ For a strict limit against floods, also add a rate-limiting rule for `/api/conta
 is not working. Bookings are keyed `booking:<date>:<session>:<id>` and delete themselves two days
 after their date.
 
-**Notifications** for new sign-ups and cancellations. Set either or both channels under
+**Notifications** for new sign-ups and cancellations. Set any of the channels under
 *Pages project → Settings → Variables and Secrets* (type **Secret**), for Production, then redeploy:
 
 | Channel | Variables | How to get them |
 |---|---|---|
 | Telegram | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | In Telegram, message **@BotFather** → `/newbot` → copy the token. Send your new bot any message, then open `https://api.telegram.org/bot<token>/getUpdates` and copy `"chat":{"id": …}`. For a group chat, add the bot to the group and do the same. |
 | [ntfy](https://ntfy.sh) | `NTFY_TOPIC` (optional `NTFY_SERVER`) | Install the ntfy app and subscribe to a long, random topic name (anyone who knows the name can read it). |
+| E-mail via [Brevo](https://www.brevo.com/) (free: 300/day) | `BREVO_API_KEY`, `NOTIFY_EMAIL_FROM`, `NOTIFY_EMAIL_TO` | In Brevo: *Senders, Domains & Dedicated IPs → Senders → Add a sender* and confirm the e-mail (that address is `NOTIFY_EMAIL_FROM`); *SMTP & API → API Keys → Generate* for the key. `NOTIFY_EMAIL_TO` is the inbox to notify (several: comma-separated). Mark the first e-mail "Not spam" if it lands there. |
 
 Each notification says who signed up (the name they typed), the group, the day and time, and how
 many places are taken. With no channel set, it only goes to the Functions log.
