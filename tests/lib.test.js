@@ -6,6 +6,18 @@ import { describe, it } from "node:test";
 
 import training from "../src/_data/training.js";
 import { dayName, longDate, shortDayName, timeRange } from "../src/lib/bulgarian.js";
+import {
+  addDays,
+  BOOKING,
+  isIsoDate,
+  normaliseBooking,
+  sessionKey,
+  sessionsForDate,
+  timeInBulgaria,
+  todayIsoInBulgaria,
+  validateBooking,
+  weekdayOf,
+} from "../src/lib/booking.js";
 import { isSpam, normalise, validate } from "../src/lib/contact.js";
 import { groupDays, sessionsOn, todayInBulgaria, weekOf } from "../src/lib/schedule.js";
 
@@ -65,5 +77,45 @@ describe("contact", () => {
   it("spots the honeypot", () => {
     assert.ok(isSpam(normalise({ ...valid, website: "http://spam" })));
     assert.ok(!isSpam(normalise(valid)));
+  });
+});
+
+describe("booking", () => {
+  // Monday 14 December 2026, 10:00 in Sofia (08:00 UTC).
+  const now = new Date("2026-12-14T08:00:00Z");
+  const valid = { date: "2026-12-14", session: "kids-1700", name: "  Мими   К. " };
+
+  it("works out dates in the club's time zone", () => {
+    assert.equal(todayIsoInBulgaria(new Date("2026-12-13T22:30:00Z")), "2026-12-14");
+    assert.equal(timeInBulgaria(now), "10:00");
+    assert.equal(weekdayOf("2026-12-14"), "Monday");
+    assert.equal(addDays("2026-12-31", 1), "2027-01-01");
+    assert.ok(isIsoDate("2028-02-29"));
+    assert.ok(!isIsoDate("2026-02-30") && !isIsoDate("14.12.2026"));
+  });
+
+  it("lists a date's sessions with keys and places", () => {
+    const sessions = sessionsForDate(training.groups, "2026-12-14");
+    assert.deepEqual(sessions.map((s) => s.key), ["kids-1700", "adults-1930"]);
+    assert.equal(sessions[0].capacity, 12);
+    assert.equal(sessionKey("individual", "19:30"), "individual-1930");
+  });
+
+  it("accepts a valid booking and tidies the name", () => {
+    const booking = normaliseBooking(valid);
+    assert.equal(booking.name, "Мими К.");
+    const { errors, session } = validateBooking(booking, training.groups, now);
+    assert.deepEqual(errors, {});
+    assert.equal(session.groupId, "kids");
+  });
+
+  it("rejects sessions that don't exist, have started or are out of range", () => {
+    const check = (changes, at = now) => validateBooking(normaliseBooking({ ...valid, ...changes }), training.groups, at).errors;
+    assert.ok(check({ session: "juniors-1730" }).session, "juniors don't train on Monday");
+    assert.ok(check({}, new Date("2026-12-14T15:30:00Z")).session, "17:00 has started at 17:30");
+    assert.ok(check({ date: "2026-12-13" }).date, "yesterday");
+    assert.ok(check({ date: addDays("2026-12-14", BOOKING.windowDays) }).date, "past the window");
+    assert.ok(check({ name: "" }).name);
+    assert.ok(check({ name: "x".repeat(BOOKING.nameMax + 1) }).name);
   });
 });

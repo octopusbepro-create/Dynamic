@@ -12,10 +12,11 @@
  */
 
 import { isSpam, normalise, validate } from "../../src/lib/contact.js";
+import { overRateLimit } from "./rate-limit.js";
 import { json, problem } from "./responses.js";
 
 /** At most this many messages per visitor (IP address) in each window. */
-const RATE_LIMIT = { messages: 5, windowSeconds: 10 * 60 };
+const RATE_LIMIT = { scope: "contact", requests: 5, windowSeconds: 10 * 60 };
 
 /** How long stored messages are kept: a year, until the club has a proper inbox (planned database). */
 const MESSAGE_TTL_SECONDS = 365 * 24 * 60 * 60;
@@ -45,7 +46,7 @@ export async function handleContact({ request, env }) {
     return isForm ? backToForm(request, "error") : problem(400, "Моля, коригирайте полетата, отбелязани в червено.", errors);
   }
 
-  if (kv && (await overRateLimit(kv, request))) {
+  if (kv && (await overRateLimit(kv, request, RATE_LIMIT))) {
     return isForm ? backToForm(request, "error") : problem(429, "Too many messages. Please try again in a few minutes.");
   }
 
@@ -80,25 +81,6 @@ const readBody = async (request, isForm) => {
   } catch {
     return null;
   }
-};
-
-/**
- * Counts this message against the sender's limit; true when they have used it up.
- * KV is eventually consistent, so the count is approximate under bursts; for strict limits,
- * add a Cloudflare rate-limiting rule for /api/contact as well (see README).
- * @param {KVNamespace} kv
- * @param {Request} request
- */
-const overRateLimit = async (kv, request) => {
-  const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
-  const window = Math.floor(Date.now() / (RATE_LIMIT.windowSeconds * 1000));
-  const key = `rate:contact:${ip}:${window}`;
-
-  const count = Number((await kv.get(key)) ?? 0);
-  if (count >= RATE_LIMIT.messages) return true;
-
-  await kv.put(key, String(count + 1), { expirationTtl: RATE_LIMIT.windowSeconds + 60 });
-  return false;
 };
 
 /**

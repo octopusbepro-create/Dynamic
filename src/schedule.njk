@@ -1,0 +1,86 @@
+---
+layout: layouts/base.njk
+permalink: /schedule.html
+title: Запиши се
+description: Запиши се онлайн за тренировка по тенис на маса – избери ден и час от календара.
+navKey: schedule
+---
+{#
+    Booking page: a calendar of the coming weeks; picking a day lists its sessions with the free
+    places, and a session can be booked with just a first name or nickname.
+
+    The calendar is drawn by src/js/site.js (section 5) from the timetable written into
+    #booking-data below, and the free places come from GET /api/bookings. Bookings are sent to
+    POST /api/bookings (functions/_lib/booking-endpoint.js). The visitor's own bookings, with the
+    secret token needed to cancel them, are kept in the browser's localStorage only.
+#}
+{%- set bookingData = { groups: training.groups, windowDays: booking.windowDays, nameMin: booking.nameMin, nameMax: booking.nameMax } -%}
+
+{% set header = { eyebrow: "Запиши се", title: "Запиши се за тренировка", intro: "Избери ден от календара, после час и група. Нужно е само име или прякор – без имейл и телефон." } %}
+{% include "partials/page-header.njk" %}
+
+<section class="py-16 sm:py-20" data-booking>
+    <div class="container-page">
+        <noscript>
+            <p class="card p-6 font-semibold">За да се запишете онлайн, включете JavaScript в браузъра – или ни се обадете / пишете през страницата „Контакти“.</p>
+        </noscript>
+
+        <p class="mb-6 hidden rounded-lg bg-red-50 px-4 py-3 text-sm font-semibold text-brand-red" role="alert" data-booking-error></p>
+
+        <div class="grid gap-6 lg:grid-cols-[1.15fr_1fr]">
+            {# ---------- Calendar ---------- #}
+            <div class="card p-5 sm:p-7">
+                <div class="flex items-center justify-between gap-4">
+                    <button type="button" class="grid size-10 place-items-center rounded-full ring-1 ring-black/10 transition hover:bg-brand-paper disabled:opacity-30 disabled:hover:bg-transparent" data-month-prev aria-label="Предишен месец">
+                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+                    </button>
+                    <h2 class="font-display text-xl font-black uppercase italic sm:text-2xl" aria-live="polite" data-month-title></h2>
+                    <button type="button" class="grid size-10 place-items-center rounded-full ring-1 ring-black/10 transition hover:bg-brand-paper disabled:opacity-30 disabled:hover:bg-transparent" data-month-next aria-label="Следващ месец">
+                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+                    </button>
+                </div>
+
+                <div class="mt-6 grid grid-cols-7 gap-1 text-center text-xs font-bold uppercase tracking-wider text-neutral-500" aria-hidden="true">
+                    {% for day in ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"] %}<span class="py-1">{{ day }}</span>{% endfor %}
+                </div>
+                <div class="mt-1 grid grid-cols-7 gap-1" data-calendar-grid></div>
+
+                <ul class="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs text-neutral-500">
+                    <li class="flex items-center gap-2"><span class="size-3 rounded bg-white ring-1 ring-black/15"></span>Има тренировки</li>
+                    <li class="flex items-center gap-2"><span class="size-3 rounded bg-brand-red"></span>Избран ден</li>
+                    <li class="flex items-center gap-2"><span class="size-2 rounded-full bg-green-600"></span>Записан си</li>
+                </ul>
+            </div>
+
+            {# ---------- Sessions on the chosen day ---------- #}
+            <div class="card p-5 sm:p-7">
+                <h2 class="font-display text-xl font-black uppercase italic" data-day-title>Избери ден</h2>
+                <p class="mt-2 text-sm text-neutral-500" data-day-hint>Дните с тренировки в календара могат да се избират.</p>
+                <ul class="mt-5 space-y-3" data-day-sessions></ul>
+            </div>
+        </div>
+
+        {# ---------- The visitor's own bookings (from localStorage) ---------- #}
+        <div class="mt-6 grid gap-6 lg:grid-cols-[1.15fr_1fr]">
+            <div class="card p-5 sm:p-7">
+                <h2 class="font-display text-xl font-black uppercase italic">Моите записвания</h2>
+                <p class="mt-2 text-sm text-neutral-500">Пазят се само на това устройство. Оттук можеш и да се отпишеш.</p>
+                <ul class="mt-5 divide-y divide-neutral-100" data-my-bookings></ul>
+            </div>
+
+            <div class="rounded-2xl bg-brand-paper p-5 text-sm leading-relaxed text-neutral-600 sm:p-7">
+                <h2 class="font-bold text-brand-ink">Какви данни пазим</h2>
+                <ul class="mt-3 list-disc space-y-1.5 pl-5">
+                    <li>Само името или прякора, който въведеш, и избраната тренировка.</li>
+                    <li>Не искаме имейл, телефон или регистрация.</li>
+                    <li>Записването се изтрива автоматично два дни след тренировката.</li>
+                    <li>Отписването става с таен код, който остава само на твоето устройство.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script type="application/json" id="booking-data">{{ bookingData | jsonScript | safe }}</script>
+</section>
+
+{% include "partials/call-to-action.njk" %}

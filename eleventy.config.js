@@ -31,6 +31,10 @@ export default function (config) {
   config.addFilter("weekOf", weekOf);
   config.addFilter("groupDays", groupDays);
 
+  // Data for a page script, written into <script type="application/json">; "<" is escaped so the
+  // data can never close the tag.
+  config.addFilter("jsonScript", (value) => JSON.stringify(value).replace(/</g, "\\u003c"));
+
   // Lists.
   config.addFilter("take", (items, count) => items.slice(0, count));
   config.addFilter("whereCategory", (images, key) => (key ? images.filter((image) => image.category === key) : images));

@@ -10,6 +10,8 @@
  *   GET  /api/standings                the current season table
  *   GET  /api/gallery?category=hall    gallery photos, optionally one category (hall, tournaments, results)
  *   POST /api/contact                  a message from the contact form
+ *   GET|POST /api/bookings, DELETE /api/bookings/{date}/{session}/{id}
+ *                                      sign-ups for training sessions (see _lib/booking-endpoint.js)
  *
  * The data comes from src/_data/, the same files the pages are built from.
  * Errors use the ProblemDetails shape: { title, status, errors?: { field: [messages] } }.
@@ -21,6 +23,7 @@ import standings from "../../src/_data/standings.js";
 import tournaments from "../../src/_data/tournaments.js";
 import training from "../../src/_data/training.js";
 import { sessionsOn, todayInBulgaria } from "../../src/lib/schedule.js";
+import { handleBookings } from "../_lib/booking-endpoint.js";
 import { handleContact } from "../_lib/contact-endpoint.js";
 import { json, problem } from "../_lib/responses.js";
 
@@ -36,6 +39,10 @@ export async function onRequest(context) {
 
   if (path === "contact") {
     return request.method === "POST" ? handleContact(context) : problem(405, "Method not allowed.", undefined, { Allow: "POST" });
+  }
+
+  if (resource === "bookings") {
+    return handleBookings(context, path.split("/").slice(1));
   }
 
   if (request.method !== "GET" && request.method !== "HEAD") {
