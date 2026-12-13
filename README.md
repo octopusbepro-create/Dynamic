@@ -24,6 +24,7 @@ The site is in Bulgarian; the code, comments and docs are in English.
 | `/` | Начало (Home) | Hero, where/when/phone, today's training, groups, latest tournament, photos |
 | `/about` | За клуба (About) | Who the club is, what it offers, the hall |
 | `/training` | Тренировки (Training) | Groups, weekly timetable (today highlighted), opening hours, first visit tips |
+| `/schedule` | Запиши се (Sign up) | Calendar of the next 6 weeks: pick a day, then a session, and sign up with a first name or nickname |
 | `/tournaments` | Турнири (Tournaments) | Results with podium, bracket and ranking images, season table |
 | `/gallery` | Галерия (Gallery) | All photos; `/gallery/hall`, `/gallery/tournaments`, `/gallery/results` filter them; full-size viewer |
 | `/contact` | Контакти (Contact) | Address, phone, hours, Google map, contact form (`?topic=kids` pre-selects a topic) |
@@ -46,6 +47,9 @@ Served by `functions/api/[[path]].js`. Errors use the ProblemDetails shape
 | GET | `/api/standings` | Season table |
 | GET | `/api/gallery?category=hall` | Photos, optionally one category (`hall`, `tournaments`, `results`); 400 for others |
 | POST | `/api/contact` | 202 `{ id }`; 400 with per-field errors; 429 after 5 messages in 10 minutes |
+| GET | `/api/bookings` | Sign-ups per session for the booking window: `{ first, last, counts: { date: { session: n } } }` (counts only, no names) |
+| POST | `/api/bookings` | `{ date, session, name }` → 201 `{ id, token, … }`; 400 with per-field errors; 409 when full; 429 after 10 in 10 minutes |
+| DELETE | `/api/bookings/{date}/{session}/{id}` | Cancel with `{ token }` → 204; 403 for a wrong token |
 
 `/api/contact` takes JSON (from the page's script) or a normal form post when JavaScript is off;
 form posts are redirected back to `/contact?sent=1` or `?error=1`. A hidden "website" field
@@ -73,7 +77,8 @@ API behave as they will in production. Other scripts:
 | `npm run serve` | Serves an existing `dist/` with the API |
 | `npm test` | Unit tests for the shared helpers (`tests/`) |
 
-To try the contact form with storage locally: `npx wrangler pages dev dist --kv CLUB_KV`.
+`npm run serve` binds a local `CLUB_KV`, so the contact form and bookings are stored on your machine
+(in `.wrangler/`). To try notifications locally, add e.g. `--binding NTFY_TOPIC=<topic>` to the command.
 
 ## Deploying to Cloudflare
 
@@ -106,6 +111,21 @@ Every push to `main` then deploys, and other branches get preview links.
 For a strict limit against floods, also add a rate-limiting rule for `/api/contact` under
 *Security → WAF*; the KV counter is approximate.
 
+**Bookings** need the same `CLUB_KV` binding; without it the "Запиши се" page says online sign-up
+is not working. Bookings are keyed `booking:<date>:<session>:<id>` and delete themselves two days
+after their date.
+
+**Notifications** for new sign-ups and cancellations. Set either or both channels under
+*Pages project → Settings → Variables and Secrets* (type **Secret**), for Production, then redeploy:
+
+| Channel | Variables | How to get them |
+|---|---|---|
+| Telegram | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | In Telegram, message **@BotFather** → `/newbot` → copy the token. Send your new bot any message, then open `https://api.telegram.org/bot<token>/getUpdates` and copy `"chat":{"id": …}`. For a group chat, add the bot to the group and do the same. |
+| [ntfy](https://ntfy.sh) | `NTFY_TOPIC` (optional `NTFY_SERVER`) | Install the ntfy app and subscribe to a long, random topic name (anyone who knows the name can read it). |
+
+Each notification says who signed up (the name they typed), the group, the day and time, and how
+many places are taken. With no channel set, it only goes to the Functions log.
+
 **Custom domain.** *Pages project → Custom domains → Set up a domain.*
 
 ## Project structure
@@ -115,14 +135,14 @@ eleventy.config.js        Eleventy setup: folders, filters used by the templates
 .node-version             Node version for Cloudflare's build (22)
 functions/
   api/[[path]].js         The API: every /api/* request
-  _lib/                   Contact endpoint and JSON response helpers (not routes)
+  _lib/                   Contact and booking endpoints, notifications, rate limit, JSON helpers (not routes)
 src/
   _data/                  Content: club, training, tournaments, standings, gallery, nav
   _includes/layouts/      Page frame: header, navigation, footer
   _includes/partials/     Page header and call-to-action blocks
-  lib/                    Helpers shared by pages and API: Bulgarian names, schedule, contact checks
+  lib/                    Helpers shared by pages and API: Bulgarian names, schedule, contact and booking checks
   *.njk                   One template per page (gallery.njk builds one page per category)
-  js/site.js              Mobile menu, photo viewer, contact form, today's training
+  js/site.js              Mobile menu, photo viewer, contact form, today's training, booking calendar
   styles/app.css          Tailwind source: brand colours, fonts, components
   images/                 Logo and gallery photos
   _headers                Security and cache headers for Cloudflare
@@ -148,7 +168,8 @@ Edit the file, commit, push: Cloudflare rebuilds the site.
 | To change | Edit |
 |---|---|
 | Name, address, phone, e-mail, Facebook, map, prototype banner | `src/_data/club.js` |
-| Training groups, times, opening hours | `src/_data/training.js` |
+| Training groups, times, places per session (`capacity`), opening hours | `src/_data/training.js` |
+| How far ahead people can sign up, name length | `src/lib/booking.js` (`BOOKING`) |
 | Tournaments | `src/_data/tournaments.js` |
 | Season table | `src/_data/standings.js` |
 | Gallery photos | Add the file to `src/images/gallery/`, then list it in `src/_data/gallery.js` |
@@ -173,6 +194,6 @@ Spirit of Bulgaria 2026/2027 round II results (29.11.2026) and the season table.
 1. **Database**: move content and messages to [Cloudflare D1](https://developers.cloudflare.com/d1/)
    so staff can edit them without a code change. The API's JSON stays the same.
 2. **Staff sign-in**: [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/applications/)
-   in front of an `/admin` area to read contact messages and edit the schedule, results and gallery.
-3. **E-mail notifications** for new contact messages (e.g. Cloudflare Email Routing or an e-mail API).
+   in front of an `/admin` area to read contact messages and bookings, and edit the schedule, results and gallery.
+3. **Notifications for contact messages** too, through the same channels as bookings (`functions/_lib/notify.js`).
 4. **News/events** page for upcoming tournaments.
