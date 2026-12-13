@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import { notify } from "../functions/_lib/notify.js";
 import training from "../src/_data/training.js";
 import { dayName, longDate, shortDayName, timeRange } from "../src/lib/bulgarian.js";
 import {
@@ -117,5 +118,30 @@ describe("booking", () => {
     assert.ok(check({ date: addDays("2026-12-14", BOOKING.windowDays) }).date, "past the window");
     assert.ok(check({ name: "" }).name);
     assert.ok(check({ name: "x".repeat(BOOKING.nameMax + 1) }).name);
+  });
+});
+
+describe("notify", () => {
+  it("e-mails through Brevo when it is set up, and only then", async () => {
+    const calls = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = async (url, init) => (calls.push({ url, init }), new Response("{}", { status: 201 }));
+    try {
+      await notify({}, "Нов записан за тренировка", "Мими\nДеца");
+      assert.equal(calls.length, 0);
+
+      const env = { BREVO_API_KEY: "key", NOTIFY_EMAIL_FROM: "club@example.com", NOTIFY_EMAIL_TO: "a@example.com, b@example.com" };
+      await notify(env, "Нов записан за тренировка", "Мими\nДеца");
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0].url, "https://api.brevo.com/v3/smtp/email");
+      assert.equal(calls[0].init.headers["api-key"], "key");
+      const email = JSON.parse(calls[0].init.body);
+      assert.equal(email.subject, "Нов записан за тренировка: Мими");
+      assert.deepEqual(email.to, [{ email: "a@example.com" }, { email: "b@example.com" }]);
+      assert.equal(email.sender.email, "club@example.com");
+      assert.equal(email.textContent, "Мими\nДеца");
+    } finally {
+      globalThis.fetch = realFetch;
+    }
   });
 });

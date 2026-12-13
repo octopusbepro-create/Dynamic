@@ -5,6 +5,8 @@
  *
  *   Telegram  TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID   message from the club's bot
  *   ntfy      NTFY_TOPIC (and optional NTFY_SERVER)     push notification in the ntfy app
+ *   E-mail    BREVO_API_KEY, NOTIFY_EMAIL_FROM and      e-mail sent through Brevo (free plan:
+ *             NOTIFY_EMAIL_TO (comma-separated)         300 a day); FROM is a sender verified in Brevo
  *
  * With none set, the text only goes to the Functions log. A failed notification is logged and
  * never stops the booking itself.
@@ -36,6 +38,23 @@ export async function notify(env, title, body) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ topic: env.NTFY_TOPIC, title, message: body, tags: ["ping_pong"] }),
+      }),
+    );
+  }
+
+  if (env.BREVO_API_KEY && env.NOTIFY_EMAIL_FROM && env.NOTIFY_EMAIL_TO) {
+    const to = env.NOTIFY_EMAIL_TO.split(",").map((email) => ({ email: email.trim() })).filter((r) => r.email);
+    sends.push(
+      send("E-mail", "https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json", "api-key": env.BREVO_API_KEY },
+        body: JSON.stringify({
+          sender: { name: "Динамик – записвания", email: env.NOTIFY_EMAIL_FROM.trim() },
+          to,
+          // The subject carries the first line (the name), so the inbox list is readable at a glance.
+          subject: `${title}: ${body.split("\n")[0]}`,
+          textContent: body,
+        }),
       }),
     );
   }
